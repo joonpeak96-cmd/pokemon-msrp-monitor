@@ -1,0 +1,292 @@
+"""Configuration, canonical product types, and authorized-retailer registry."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlparse
+
+DEFAULT_DB_PATH = Path("data/pokemon_msrp.db")
+DEFAULT_PRICES_PATH = Path("config/market_prices.json")
+DEFAULT_WEEKLY_BUDGET_USD = 1000.0
+DEFAULT_DEDUP_HOURS = 12
+
+LARGE_SEALED_TYPES: frozenset[str] = frozenset({"etb", "pc_etb", "upc", "booster_box"})
+SMALL_SEALED_TYPES: frozenset[str] = frozenset(
+    {"booster_bundle", "tin", "mini_tin", "blister", "collection_box"}
+)
+
+LARGE_FORMAT_MSRP_ADDON_USD = 15.00
+SMALL_FORMAT_MSRP_MULTIPLIER = 1.10
+
+ALLOWED_PRODUCT_TYPES: dict[str, str] = {
+    "etb": "Elite Trainer Box",
+    "pc_etb": "Pokemon Center Elite Trainer Box",
+    "upc": "Ultra-Premium / Super-Premium Collection",
+    "booster_box": "36-Pack Booster Display Box",
+    "booster_bundle": "Booster Bundle (6-Pack)",
+    "tin": "Collector Tin",
+    "mini_tin": "Mini Tin",
+    "blister": "Blister / Tech Sticker Pack",
+    "collection_box": "Collection Box",
+}
+
+ALLOWED_BENCHMARKS = {"tiered", "msrp", "market"}
+
+
+@dataclass(frozen=True)
+class RetailerSpec:
+    retailer_id: str
+    display_name: str
+    domains: tuple[str, ...]
+    direct_seller_names: tuple[str, ...]
+    search_url_template: str
+    has_marketplace: bool = False
+
+
+AUTHORIZED_RETAILERS: dict[str, RetailerSpec] = {
+    "pokemon_center": RetailerSpec(
+        retailer_id="pokemon_center",
+        display_name="Pokemon Center",
+        domains=("pokemoncenter.com",),
+        direct_seller_names=("pokemon center", "the pokemon company international", "pokemoncenter.com"),
+        search_url_template="https://www.pokemoncenter.com/search/{query}",
+        has_marketplace=False,
+    ),
+    "best_buy": RetailerSpec(
+        retailer_id="best_buy",
+        display_name="Best Buy",
+        domains=("bestbuy.com",),
+        direct_seller_names=("best buy", "bestbuy.com"),
+        search_url_template="https://www.bestbuy.com/site/searchpage.jsp?st={query}",
+        has_marketplace=True,
+    ),
+    "target": RetailerSpec(
+        retailer_id="target",
+        display_name="Target",
+        domains=("target.com",),
+        direct_seller_names=("target", "target.com"),
+        search_url_template="https://www.target.com/s?searchTerm={query}",
+        has_marketplace=True,
+    ),
+    "amazon": RetailerSpec(
+        retailer_id="amazon",
+        display_name="Amazon",
+        domains=("amazon.com",),
+        direct_seller_names=("amazon.com", "amazon", "amazon.com services llc", "amazon.com services, inc."),
+        search_url_template="https://www.amazon.com/s?k={query}",
+        has_marketplace=True,
+    ),
+    "gamestop": RetailerSpec(
+        retailer_id="gamestop",
+        display_name="GameStop",
+        domains=("gamestop.com",),
+        direct_seller_names=("gamestop", "gamestop.com"),
+        search_url_template="https://www.gamestop.com/search/?q={query}",
+        has_marketplace=False,
+    ),
+    "walmart": RetailerSpec(
+        retailer_id="walmart",
+        display_name="Walmart",
+        domains=("walmart.com",),
+        direct_seller_names=("walmart", "walmart.com"),
+        search_url_template="https://www.walmart.com/search?q={query}",
+        has_marketplace=True,
+    ),
+    "barnes_and_noble": RetailerSpec(
+        retailer_id="barnes_and_noble",
+        display_name="Barnes & Noble",
+        domains=("barnesandnoble.com",),
+        direct_seller_names=("barnes & noble", "barnes and noble", "barnesandnoble.com"),
+        search_url_template="https://www.barnesandnoble.com/s/{query}",
+        has_marketplace=False,
+    ),
+    "costco": RetailerSpec(
+        retailer_id="costco",
+        display_name="Costco",
+        domains=("costco.com",),
+        direct_seller_names=("costco", "costco wholesale", "costco.com"),
+        search_url_template="https://www.costco.com/CatalogSearch?keyword={query}",
+        has_marketplace=False,
+    ),
+    "sams_club": RetailerSpec(
+        retailer_id="sams_club",
+        display_name="Sam's Club",
+        domains=("samsclub.com",),
+        direct_seller_names=("sam's club", "sams club", "samsclub.com"),
+        search_url_template="https://www.samsclub.com/s/{query}",
+        has_marketplace=False,
+    ),
+    "tcg_specialist": RetailerSpec(
+        retailer_id="tcg_specialist",
+        display_name="Verified TCG Specialist",
+        domains=(
+            "gamenerdz.com",
+            "miniaturemarket.com",
+            "smokeandmirrorshobby.com",
+            "safari-zone.com",
+            "forgeandfiregaming.com",
+            "joshscards.com",
+            "collectorscache.com",
+            "zulusgames.com",
+            "blowoutcards.com",
+            "dacardworld.com",
+        ),
+        direct_seller_names=(
+            "gamenerdz",
+            "miniature market",
+            "smoke and mirrors hobby",
+            "safari zone collectibles",
+            "safari zone",
+            "forge and fire gaming",
+            "josh's cards",
+            "collector's cache",
+            "zulu's board game cafe",
+            "blowout cards",
+            "dave & adam's card world",
+        ),
+        search_url_template="https://www.gamenerdz.com/search.php?search_query={query}",
+        has_marketplace=False,
+    ),
+}
+
+BLOCKED_MARKETPLACE_DOMAINS: tuple[str, ...] = (
+    "ebay.com",
+    "tcgplayer.com",
+    "stockx.com",
+    "mercari.com",
+    "whatnot.com",
+    "poshmark.com",
+    "offerup.com",
+    "facebook.com",
+    "craigslist.org",
+    "aliexpress.com",
+    "temu.com",
+    "etsy.com",
+)
+
+
+@dataclass(frozen=True)
+class Settings:
+    db_path: Path
+    prices_path: Path
+    price_benchmark: str
+    weekly_budget_usd: float
+    dedup_hours: int
+    discord_webhook_url: str
+    email_address: str
+    imap_password: str
+    alert_email_to: str
+    imap_host: str
+    imap_port: int
+    smtp_host: str
+    smtp_port: int
+    imap_lookback_hours: int
+
+    @classmethod
+    def from_env(
+        cls,
+        db_path: Path | None = None,
+        prices_path: Path | None = None,
+    ) -> "Settings":
+        benchmark = os.getenv("POKEMON_PRICE_BENCHMARK", "tiered").strip().lower()
+        if benchmark not in ALLOWED_BENCHMARKS:
+            benchmark = "tiered"
+
+        email_address = os.getenv("EMAIL_ADDRESS", "").strip()
+        alert_email_to = os.getenv("ALERT_EMAIL_TO", "").strip() or email_address
+
+        return cls(
+            db_path=db_path or Path(os.getenv("POKEMON_DB_PATH", str(DEFAULT_DB_PATH))),
+            prices_path=prices_path or Path(os.getenv("POKEMON_PRICES_PATH", str(DEFAULT_PRICES_PATH))),
+            price_benchmark=benchmark,
+            weekly_budget_usd=float(os.getenv("POKEMON_WEEKLY_BUDGET_USD", str(DEFAULT_WEEKLY_BUDGET_USD))),
+            dedup_hours=int(os.getenv("POKEMON_DEDUP_HOURS", str(DEFAULT_DEDUP_HOURS))),
+            discord_webhook_url=os.getenv("POKEMON_DISCORD_WEBHOOK_URL", "").strip(),
+            email_address=email_address,
+            imap_password=os.getenv("IMAP_PASSWORD", "").strip(),
+            alert_email_to=alert_email_to,
+            imap_host=os.getenv("IMAP_HOST", "imap.gmail.com").strip(),
+            imap_port=int(os.getenv("IMAP_PORT", "993")),
+            smtp_host=os.getenv("SMTP_HOST", "smtp.gmail.com").strip(),
+            smtp_port=int(os.getenv("SMTP_PORT", "465")),
+            imap_lookback_hours=int(os.getenv("IMAP_LOOKBACK_HOURS", "24")),
+        )
+
+
+def extract_domain(url_or_email: str) -> str:
+    """Return normalized lowercase domain without leading www. from URL or email."""
+    raw = (url_or_email or "").strip().lower()
+    if not raw:
+        return ""
+    if "@" in raw and "://" not in raw:
+        domain = raw.rsplit("@", 1)[-1].strip("<> ,;\"'")
+    else:
+        parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+        domain = (parsed.hostname or "").lower()
+    if domain.startswith("www."):
+        domain = domain[4:]
+    return domain
+
+
+def match_authorized_retailer(
+    retailer_id: str = "",
+    url: str = "",
+    seller_name: str = "",
+    is_third_party: bool = False,
+) -> tuple[RetailerSpec | None, str]:
+    """Validate that a sighting comes from a verified authorized retailer (not a 3P reseller)."""
+    if is_third_party:
+        return None, "Rejected: explicitly flagged as third-party marketplace reseller"
+
+    domain = extract_domain(url)
+    for blocked in BLOCKED_MARKETPLACE_DOMAINS:
+        if domain == blocked or domain.endswith(f".{blocked}"):
+            return None, f"Rejected: blocked reseller/marketplace domain ({domain})"
+
+    spec: RetailerSpec | None = None
+    norm_id = retailer_id.strip().lower().replace("-", "_").replace(" ", "_")
+    if norm_id in AUTHORIZED_RETAILERS:
+        spec = AUTHORIZED_RETAILERS[norm_id]
+    elif domain:
+        for candidate in AUTHORIZED_RETAILERS.values():
+            if any(domain == d or domain.endswith(f".{d}") for d in candidate.domains):
+                spec = candidate
+                break
+
+    if spec is None and seller_name:
+        norm_seller = seller_name.strip().lower()
+        for candidate in AUTHORIZED_RETAILERS.values():
+            if norm_seller in candidate.direct_seller_names:
+                spec = candidate
+                break
+
+    if spec is None:
+        return None, f"Rejected: unrecognized or unauthorized retailer (id={retailer_id!r}, domain={domain!r})"
+
+    if domain:
+        if not any(domain == d or domain.endswith(f".{d}") for d in spec.domains):
+            return None, f"Rejected: URL domain {domain!r} does not match authorized retailer {spec.display_name}"
+
+    if spec.has_marketplace:
+        norm_seller = seller_name.strip().lower()
+        if not norm_seller:
+            return (
+                None,
+                f"Rejected: {spec.display_name} hosts third-party resellers; seller_name must verify direct fulfillment",
+            )
+        if norm_seller not in spec.direct_seller_names:
+            return (
+                None,
+                f"Rejected: third-party marketplace seller {seller_name!r} on {spec.display_name}",
+            )
+    elif seller_name:
+        norm_seller = seller_name.strip().lower()
+        if norm_seller not in spec.direct_seller_names:
+            return (
+                None,
+                f"Rejected: seller {seller_name!r} is not an authorized direct seller for {spec.display_name}",
+            )
+
+    return spec, "Verified authorized direct retailer"

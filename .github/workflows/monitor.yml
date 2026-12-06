@@ -1,0 +1,58 @@
+name: Pokemon MSRP Monitor
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      send_test_alert:
+        description: "Send a live test alert to Discord and Gmail SMTP"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pokemon-msrp-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    env:
+      POKEMON_PRICE_BENCHMARK: tiered
+      POKEMON_WEEKLY_BUDGET_USD: "1000"
+      POKEMON_DISCORD_WEBHOOK_URL: ${{ secrets.POKEMON_DISCORD_WEBHOOK_URL }}
+      EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
+      IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore SQLite database cache
+        uses: actions/cache@v4
+        with:
+          path: data/pokemon_msrp.db
+          key: pokemon-msrp-db-${{ github.run_id }}
+          restore-keys: |
+            pokemon-msrp-db-
+
+      - name: Sync canonical catalog and reference market prices
+        run: python -m pokemon_msrp_monitor sync-prices
+
+      - name: Poll Gmail IMAP (read-only) for authorized restock & invite emails
+        run: python -m pokemon_msrp_monitor poll-imap
+
+      - name: Print weekly budget status
+        run: python -m pokemon_msrp_monitor budget-status
+
+      - name: Send live test alert (manual dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.send_test_alert == true }}
+        run: python -m pokemon_msrp_monitor send-test-alert

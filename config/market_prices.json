@@ -1,0 +1,497 @@
+{
+  "schema_version": 2,
+  "currency": "USD",
+  "notes": "Editable canonical catalog of major English sealed Pokemon TCG sets across large formats (ETB, PC ETB, UPC/SPC, 36-pack Booster Display Box; cap = min(market, MSRP + $15)) and smaller sealed formats (Booster Bundle, Tin, Mini Tin, Blister, Collection Box; cap = min(market, MSRP * 1.10)).",
+  "products": [
+    {
+      "sku": "sv3pt5-upc",
+      "set_code": "SV3.5",
+      "set_name": "Scarlet & Violet: 151",
+      "title": "Pokemon TCG: Scarlet & Violet - 151 Ultra-Premium Collection",
+      "product_type": "upc",
+      "msrp_usd": 119.99,
+      "market_price_usd": 245.00,
+      "keywords": ["151", "ultra-premium", "ultra premium", "upc", "mew"]
+    },
+    {
+      "sku": "sv3pt5-etb",
+      "set_code": "SV3.5",
+      "set_name": "Scarlet & Violet: 151",
+      "title": "Pokemon TCG: Scarlet & Violet - 151 Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 145.00,
+      "keywords": ["151", "elite trainer box", "etb", "snorlax"]
+    },
+    {
+      "sku": "sv3pt5-pc-etb",
+      "set_code": "SV3.5",
+      "set_name": "Scarlet & Violet: 151",
+      "title": "Pokemon TCG: Scarlet & Violet - 151 Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 285.00,
+      "keywords": ["151", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv3pt5-bundle",
+      "set_code": "SV3.5",
+      "set_name": "Scarlet & Violet: 151",
+      "title": "Pokemon TCG: Scarlet & Violet - 151 Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 62.00,
+      "keywords": ["151", "booster bundle", "6 packs", "6-pack"]
+    },
+    {
+      "sku": "swsh-charizard-upc",
+      "set_code": "SWSH-UPC",
+      "set_name": "Sword & Shield: Charizard UPC",
+      "title": "Pokemon TCG: Sword & Shield Ultra-Premium Collection - Charizard",
+      "product_type": "upc",
+      "msrp_usd": 119.99,
+      "market_price_usd": 195.00,
+      "keywords": ["charizard", "ultra-premium", "ultra premium", "upc"]
+    },
+    {
+      "sku": "sv-terapagos-upc",
+      "set_code": "SV-UPC",
+      "set_name": "Scarlet & Violet: Terapagos ex UPC",
+      "title": "Pokemon TCG: Terapagos ex Ultra-Premium Collection",
+      "product_type": "upc",
+      "msrp_usd": 119.99,
+      "market_price_usd": 125.00,
+      "keywords": ["terapagos", "ultra-premium", "ultra premium", "upc"]
+    },
+    {
+      "sku": "sv8pt5-etb",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 115.00,
+      "keywords": ["prismatic evolutions", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv8pt5-pc-etb",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 240.00,
+      "keywords": ["prismatic evolutions", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv8pt5-spc",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Super-Premium Collection",
+      "product_type": "upc",
+      "msrp_usd": 89.99,
+      "market_price_usd": 210.00,
+      "keywords": ["prismatic evolutions", "super-premium", "super premium", "spc", "upc"]
+    },
+    {
+      "sku": "sv8pt5-bundle",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 65.00,
+      "keywords": ["prismatic evolutions", "booster bundle", "6 packs", "6-pack"]
+    },
+    {
+      "sku": "sv8pt5-mini-tin",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Mini Tin",
+      "product_type": "mini_tin",
+      "msrp_usd": 9.99,
+      "market_price_usd": 24.00,
+      "keywords": ["prismatic evolutions", "mini tin", "mini tins"]
+    },
+    {
+      "sku": "sv8pt5-poster-box",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Poster Collection Box",
+      "product_type": "collection_box",
+      "msrp_usd": 14.99,
+      "market_price_usd": 34.00,
+      "keywords": ["prismatic evolutions", "poster collection", "collection box"]
+    },
+    {
+      "sku": "sv8pt5-tech-blister",
+      "set_code": "SV8.5",
+      "set_name": "Scarlet & Violet: Prismatic Evolutions",
+      "title": "Pokemon TCG: Scarlet & Violet - Prismatic Evolutions Tech Sticker Blister",
+      "product_type": "blister",
+      "msrp_usd": 14.99,
+      "market_price_usd": 32.00,
+      "keywords": ["prismatic evolutions", "tech sticker", "blister", "3-pack"]
+    },
+    {
+      "sku": "sv8-bb",
+      "set_code": "SV08",
+      "set_name": "Scarlet & Violet: Surging Sparks",
+      "title": "Pokemon TCG: Scarlet & Violet - Surging Sparks Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 215.00,
+      "keywords": ["surging sparks", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv8-etb",
+      "set_code": "SV08",
+      "set_name": "Scarlet & Violet: Surging Sparks",
+      "title": "Pokemon TCG: Scarlet & Violet - Surging Sparks Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 68.00,
+      "keywords": ["surging sparks", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv8-pc-etb",
+      "set_code": "SV08",
+      "set_name": "Scarlet & Violet: Surging Sparks",
+      "title": "Pokemon TCG: Scarlet & Violet - Surging Sparks Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 155.00,
+      "keywords": ["surging sparks", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv8-bundle",
+      "set_code": "SV08",
+      "set_name": "Scarlet & Violet: Surging Sparks",
+      "title": "Pokemon TCG: Scarlet & Violet - Surging Sparks Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 38.00,
+      "keywords": ["surging sparks", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "sv6-bb",
+      "set_code": "SV06",
+      "set_name": "Scarlet & Violet: Twilight Masquerade",
+      "title": "Pokemon TCG: Scarlet & Violet - Twilight Masquerade Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 185.00,
+      "keywords": ["twilight masquerade", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv6-etb",
+      "set_code": "SV06",
+      "set_name": "Scarlet & Violet: Twilight Masquerade",
+      "title": "Pokemon TCG: Scarlet & Violet - Twilight Masquerade Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 58.00,
+      "keywords": ["twilight masquerade", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv2-bb",
+      "set_code": "SV02",
+      "set_name": "Scarlet & Violet: Paldea Evolved",
+      "title": "Pokemon TCG: Scarlet & Violet - Paldea Evolved Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 210.00,
+      "keywords": ["paldea evolved", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv2-etb",
+      "set_code": "SV02",
+      "set_name": "Scarlet & Violet: Paldea Evolved",
+      "title": "Pokemon TCG: Scarlet & Violet - Paldea Evolved Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 68.00,
+      "keywords": ["paldea evolved", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv7-bb",
+      "set_code": "SV07",
+      "set_name": "Scarlet & Violet: Stellar Crown",
+      "title": "Pokemon TCG: Scarlet & Violet - Stellar Crown Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 158.00,
+      "keywords": ["stellar crown", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv7-etb",
+      "set_code": "SV07",
+      "set_name": "Scarlet & Violet: Stellar Crown",
+      "title": "Pokemon TCG: Scarlet & Violet - Stellar Crown Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 49.99,
+      "keywords": ["stellar crown", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv9-bb",
+      "set_code": "SV09",
+      "set_name": "Scarlet & Violet: Journey Together",
+      "title": "Pokemon TCG: Scarlet & Violet - Journey Together Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 205.00,
+      "keywords": ["journey together", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv9-etb",
+      "set_code": "SV09",
+      "set_name": "Scarlet & Violet: Journey Together",
+      "title": "Pokemon TCG: Scarlet & Violet - Journey Together Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 72.00,
+      "keywords": ["journey together", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv9-pc-etb",
+      "set_code": "SV09",
+      "set_name": "Scarlet & Violet: Journey Together",
+      "title": "Pokemon TCG: Scarlet & Violet - Journey Together Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 165.00,
+      "keywords": ["journey together", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv9-bundle",
+      "set_code": "SV09",
+      "set_name": "Scarlet & Violet: Journey Together",
+      "title": "Pokemon TCG: Scarlet & Violet - Journey Together Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 42.00,
+      "keywords": ["journey together", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "sv10-bb",
+      "set_code": "SV10",
+      "set_name": "Scarlet & Violet: Destined Rivals",
+      "title": "Pokemon TCG: Scarlet & Violet - Destined Rivals Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 225.00,
+      "keywords": ["destined rivals", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv10-etb",
+      "set_code": "SV10",
+      "set_name": "Scarlet & Violet: Destined Rivals",
+      "title": "Pokemon TCG: Scarlet & Violet - Destined Rivals Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 85.00,
+      "keywords": ["destined rivals", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv10-pc-etb",
+      "set_code": "SV10",
+      "set_name": "Scarlet & Violet: Destined Rivals",
+      "title": "Pokemon TCG: Scarlet & Violet - Destined Rivals Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 190.00,
+      "keywords": ["destined rivals", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv10-bundle",
+      "set_code": "SV10",
+      "set_name": "Scarlet & Violet: Destined Rivals",
+      "title": "Pokemon TCG: Scarlet & Violet - Destined Rivals Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 48.00,
+      "keywords": ["destined rivals", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me-delta-reign-bb",
+      "set_code": "ME-DR",
+      "set_name": "Mega Evolution: Delta Reign",
+      "title": "Pokemon TCG: Mega Evolution - Delta Reign Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 210.00,
+      "keywords": ["delta reign", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me-delta-reign-etb",
+      "set_code": "ME-DR",
+      "set_name": "Mega Evolution: Delta Reign",
+      "title": "Pokemon TCG: Mega Evolution - Delta Reign Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 75.00,
+      "keywords": ["delta reign", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me-delta-reign-pc-etb",
+      "set_code": "ME-DR",
+      "set_name": "Mega Evolution: Delta Reign",
+      "title": "Pokemon TCG: Mega Evolution - Delta Reign Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 175.00,
+      "keywords": ["delta reign", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me-delta-reign-bundle",
+      "set_code": "ME-DR",
+      "set_name": "Mega Evolution: Delta Reign",
+      "title": "Pokemon TCG: Mega Evolution - Delta Reign Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 45.00,
+      "keywords": ["delta reign", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "sv3-bb",
+      "set_code": "SV03",
+      "set_name": "Scarlet & Violet: Obsidian Flames",
+      "title": "Pokemon TCG: Scarlet & Violet - Obsidian Flames Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 175.00,
+      "keywords": ["obsidian flames", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv4-bb",
+      "set_code": "SV04",
+      "set_name": "Scarlet & Violet: Paradox Rift",
+      "title": "Pokemon TCG: Scarlet & Violet - Paradox Rift Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 155.00,
+      "keywords": ["paradox rift", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv4pt5-etb",
+      "set_code": "SV4.5",
+      "set_name": "Scarlet & Violet: Paldean Fates",
+      "title": "Pokemon TCG: Scarlet & Violet - Paldean Fates Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 88.00,
+      "keywords": ["paldean fates", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv4pt5-pc-etb",
+      "set_code": "SV4.5",
+      "set_name": "Scarlet & Violet: Paldean Fates",
+      "title": "Pokemon TCG: Scarlet & Violet - Paldean Fates Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 175.00,
+      "keywords": ["paldean fates", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv4pt5-bundle",
+      "set_code": "SV4.5",
+      "set_name": "Scarlet & Violet: Paldean Fates",
+      "title": "Pokemon TCG: Scarlet & Violet - Paldean Fates Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 44.00,
+      "keywords": ["paldean fates", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "sv5-bb",
+      "set_code": "SV05",
+      "set_name": "Scarlet & Violet: Temporal Forces",
+      "title": "Pokemon TCG: Scarlet & Violet - Temporal Forces Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 160.00,
+      "keywords": ["temporal forces", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "sv6pt5-etb",
+      "set_code": "SV6.5",
+      "set_name": "Scarlet & Violet: Shrouded Fable",
+      "title": "Pokemon TCG: Scarlet & Violet - Shrouded Fable Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 48.00,
+      "keywords": ["shrouded fable", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv1-bb",
+      "set_code": "SV01",
+      "set_name": "Scarlet & Violet: Base Set",
+      "title": "Pokemon TCG: Scarlet & Violet Base Set Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 155.00,
+      "keywords": ["scarlet & violet base", "base set", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "swsh12pt5-etb",
+      "set_code": "SWSH12.5",
+      "set_name": "Sword & Shield: Crown Zenith",
+      "title": "Pokemon TCG: Crown Zenith Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 98.00,
+      "keywords": ["crown zenith", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "swsh12pt5-pc-etb",
+      "set_code": "SWSH12.5",
+      "set_name": "Sword & Shield: Crown Zenith",
+      "title": "Pokemon TCG: Crown Zenith Pokemon Center Elite Trainer Box Plus",
+      "product_type": "pc_etb",
+      "msrp_usd": 64.99,
+      "market_price_usd": 195.00,
+      "keywords": ["crown zenith", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "swsh12pt5-tin",
+      "set_code": "SWSH12.5",
+      "set_name": "Sword & Shield: Crown Zenith",
+      "title": "Pokemon TCG: Crown Zenith Tin",
+      "product_type": "tin",
+      "msrp_usd": 24.99,
+      "market_price_usd": 45.00,
+      "keywords": ["crown zenith", "tin"]
+    },
+    {
+      "sku": "swsh7-bb",
+      "set_code": "SWSH07",
+      "set_name": "Sword & Shield: Evolving Skies",
+      "title": "Pokemon TCG: Sword & Shield - Evolving Skies Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 143.64,
+      "market_price_usd": 980.00,
+      "keywords": ["evolving skies", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "swsh11-bb",
+      "set_code": "SWSH11",
+      "set_name": "Sword & Shield: Lost Origin",
+      "title": "Pokemon TCG: Sword & Shield - Lost Origin Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 143.64,
+      "market_price_usd": 295.00,
+      "keywords": ["lost origin", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "swsh12-bb",
+      "set_code": "SWSH12",
+      "set_name": "Sword & Shield: Silver Tempest",
+      "title": "Pokemon TCG: Sword & Shield - Silver Tempest Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 143.64,
+      "market_price_usd": 215.00,
+      "keywords": ["silver tempest", "booster display box", "booster box", "36 packs"]
+    }
+  ]
+}
