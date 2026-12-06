@@ -125,6 +125,468 @@
       "keywords": ["glory of team rocket", "team rocket", "sv10", "japanese", "jp", "booster box"]
     },
     {
+      "sku": "jp-sv9a-hot-air-arena-bb",
+      "set_code": "JP-SV9a",
+      "set_name": "Japanese: Hot Air Arena",
+      "title": "Pokemon TCG Japanese: Hot Air Arena Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 78.00,
+      "keywords": ["hot air arena", "heat wave arena", "sv9a", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv11b-black-bolt-bb",
+      "set_code": "JP-SV11B",
+      "set_name": "Japanese: Black Bolt",
+      "title": "Pokemon TCG Japanese: Black Bolt Booster Box (20 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 40.00,
+      "market_price_usd": 82.00,
+      "keywords": ["black bolt", "sv11b", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv11w-white-flare-bb",
+      "set_code": "JP-SV11W",
+      "set_name": "Japanese: White Flare",
+      "title": "Pokemon TCG Japanese: White Flare Booster Box (20 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 40.00,
+      "market_price_usd": 82.00,
+      "keywords": ["white flare", "sv11w", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m1l-mega-brave-bb",
+      "set_code": "JP-M1L",
+      "set_name": "Japanese: Mega Brave",
+      "title": "Pokemon TCG Japanese: Mega Brave Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 75.00,
+      "keywords": ["mega brave", "m1l", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m1s-mega-symphonia-bb",
+      "set_code": "JP-M1S",
+      "set_name": "Japanese: Mega Symphonia",
+      "title": "Pokemon TCG Japanese: Mega Symphonia Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 75.00,
+      "keywords": ["mega symphonia", "m1s", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m2-inferno-x-bb",
+      "set_code": "JP-M2",
+      "set_name": "Japanese: Inferno X",
+      "title": "Pokemon TCG Japanese: Inferno X Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 92.00,
+      "keywords": ["inferno x", "m2", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m2a-mega-dream-bb",
+      "set_code": "JP-M2a",
+      "set_name": "Japanese: Mega Dream ex",
+      "title": "Pokemon TCG Japanese: Mega Dream ex High Class Booster Box (10 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 88.00,
+      "keywords": ["mega dream", "m2a", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m3-nihil-zero-bb",
+      "set_code": "JP-M3",
+      "set_name": "Japanese: Nihil Zero",
+      "title": "Pokemon TCG Japanese: Nihil Zero Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 74.00,
+      "keywords": ["nihil zero", "m3", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m4-ninja-spinner-bb",
+      "set_code": "JP-M4",
+      "set_name": "Japanese: Ninja Spinner",
+      "title": "Pokemon TCG Japanese: Ninja Spinner Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 80.00,
+      "keywords": ["ninja spinner", "m4", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m5-abyss-eye-bb",
+      "set_code": "JP-M5",
+      "set_name": "Japanese: Abyss Eye",
+      "title": "Pokemon TCG Japanese: Abyss Eye Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 78.00,
+      "keywords": ["abyss eye", "m5", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m6-storm-emeralda-bb",
+      "set_code": "JP-M6",
+      "set_name": "Japanese: Storm Emeralda",
+      "title": "Pokemon TCG Japanese: Storm Emeralda Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 86.00,
+      "keywords": ["storm emeralda", "m6", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-m7-aura-seeker-bb",
+      "set_code": "JP-M7",
+      "set_name": "Japanese: Aura Seeker",
+      "title": "Pokemon TCG Japanese: Aura Seeker Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 80.00,
+      "keywords": ["aura seeker", "m7", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "sv10pt5b-etb",
+      "set_code": "SV10.5B",
+      "set_name": "Scarlet & Violet: Black Bolt",
+      "title": "Pokemon TCG: Scarlet & Violet - Black Bolt Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 82.00,
+      "keywords": ["black bolt", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv10pt5b-pc-etb",
+      "set_code": "SV10.5B",
+      "set_name": "Scarlet & Violet: Black Bolt",
+      "title": "Pokemon TCG: Scarlet & Violet - Black Bolt Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 170.00,
+      "keywords": ["black bolt", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv10pt5b-bundle",
+      "set_code": "SV10.5B",
+      "set_name": "Scarlet & Violet: Black Bolt",
+      "title": "Pokemon TCG: Scarlet & Violet - Black Bolt Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 44.00,
+      "keywords": ["black bolt", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "sv10pt5w-etb",
+      "set_code": "SV10.5W",
+      "set_name": "Scarlet & Violet: White Flare",
+      "title": "Pokemon TCG: Scarlet & Violet - White Flare Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 82.00,
+      "keywords": ["white flare", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "sv10pt5w-pc-etb",
+      "set_code": "SV10.5W",
+      "set_name": "Scarlet & Violet: White Flare",
+      "title": "Pokemon TCG: Scarlet & Violet - White Flare Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 170.00,
+      "keywords": ["white flare", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "sv10pt5w-bundle",
+      "set_code": "SV10.5W",
+      "set_name": "Scarlet & Violet: White Flare",
+      "title": "Pokemon TCG: Scarlet & Violet - White Flare Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 44.00,
+      "keywords": ["white flare", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me1-bb",
+      "set_code": "ME01",
+      "set_name": "Mega Evolution: Base Set",
+      "title": "Pokemon TCG: Mega Evolution Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 195.00,
+      "keywords": ["mega evolution base", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me1-etb",
+      "set_code": "ME01",
+      "set_name": "Mega Evolution: Base Set",
+      "title": "Pokemon TCG: Mega Evolution Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 68.00,
+      "keywords": ["mega evolution base", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me1-pc-etb",
+      "set_code": "ME01",
+      "set_name": "Mega Evolution: Base Set",
+      "title": "Pokemon TCG: Mega Evolution Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 165.00,
+      "keywords": ["mega evolution base", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me1-bundle",
+      "set_code": "ME01",
+      "set_name": "Mega Evolution: Base Set",
+      "title": "Pokemon TCG: Mega Evolution Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 38.00,
+      "keywords": ["mega evolution base", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me2-bb",
+      "set_code": "ME02",
+      "set_name": "Mega Evolution: Phantasmal Flames",
+      "title": "Pokemon TCG: Mega Evolution - Phantasmal Flames Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 220.00,
+      "keywords": ["phantasmal flames", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me2-etb",
+      "set_code": "ME02",
+      "set_name": "Mega Evolution: Phantasmal Flames",
+      "title": "Pokemon TCG: Mega Evolution - Phantasmal Flames Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 78.00,
+      "keywords": ["phantasmal flames", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me2-pc-etb",
+      "set_code": "ME02",
+      "set_name": "Mega Evolution: Phantasmal Flames",
+      "title": "Pokemon TCG: Mega Evolution - Phantasmal Flames Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 185.00,
+      "keywords": ["phantasmal flames", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me2-bundle",
+      "set_code": "ME02",
+      "set_name": "Mega Evolution: Phantasmal Flames",
+      "title": "Pokemon TCG: Mega Evolution - Phantasmal Flames Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 44.00,
+      "keywords": ["phantasmal flames", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me2pt5-etb",
+      "set_code": "ME2.5",
+      "set_name": "Mega Evolution: Ascended Heroes",
+      "title": "Pokemon TCG: Mega Evolution - Ascended Heroes Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 76.00,
+      "keywords": ["ascended heroes", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me2pt5-pc-etb",
+      "set_code": "ME2.5",
+      "set_name": "Mega Evolution: Ascended Heroes",
+      "title": "Pokemon TCG: Mega Evolution - Ascended Heroes Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 175.00,
+      "keywords": ["ascended heroes", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me2pt5-bundle",
+      "set_code": "ME2.5",
+      "set_name": "Mega Evolution: Ascended Heroes",
+      "title": "Pokemon TCG: Mega Evolution - Ascended Heroes Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 42.00,
+      "keywords": ["ascended heroes", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me3-bb",
+      "set_code": "ME03",
+      "set_name": "Mega Evolution: Perfect Order",
+      "title": "Pokemon TCG: Mega Evolution - Perfect Order Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 185.00,
+      "keywords": ["perfect order", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me3-etb",
+      "set_code": "ME03",
+      "set_name": "Mega Evolution: Perfect Order",
+      "title": "Pokemon TCG: Mega Evolution - Perfect Order Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 64.00,
+      "keywords": ["perfect order", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me3-pc-etb",
+      "set_code": "ME03",
+      "set_name": "Mega Evolution: Perfect Order",
+      "title": "Pokemon TCG: Mega Evolution - Perfect Order Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 150.00,
+      "keywords": ["perfect order", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me3-bundle",
+      "set_code": "ME03",
+      "set_name": "Mega Evolution: Perfect Order",
+      "title": "Pokemon TCG: Mega Evolution - Perfect Order Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 36.00,
+      "keywords": ["perfect order", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me4-bb",
+      "set_code": "ME04",
+      "set_name": "Mega Evolution: Chaos Rising",
+      "title": "Pokemon TCG: Mega Evolution - Chaos Rising Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 205.00,
+      "keywords": ["chaos rising", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me4-etb",
+      "set_code": "ME04",
+      "set_name": "Mega Evolution: Chaos Rising",
+      "title": "Pokemon TCG: Mega Evolution - Chaos Rising Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 72.00,
+      "keywords": ["chaos rising", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me4-pc-etb",
+      "set_code": "ME04",
+      "set_name": "Mega Evolution: Chaos Rising",
+      "title": "Pokemon TCG: Mega Evolution - Chaos Rising Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 170.00,
+      "keywords": ["chaos rising", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me4-bundle",
+      "set_code": "ME04",
+      "set_name": "Mega Evolution: Chaos Rising",
+      "title": "Pokemon TCG: Mega Evolution - Chaos Rising Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 40.00,
+      "keywords": ["chaos rising", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me5-bb",
+      "set_code": "ME05",
+      "set_name": "Mega Evolution: Pitch Black",
+      "title": "Pokemon TCG: Mega Evolution - Pitch Black Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 195.00,
+      "keywords": ["pitch black", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me5-etb",
+      "set_code": "ME05",
+      "set_name": "Mega Evolution: Pitch Black",
+      "title": "Pokemon TCG: Mega Evolution - Pitch Black Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 70.00,
+      "keywords": ["pitch black", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me5-pc-etb",
+      "set_code": "ME05",
+      "set_name": "Mega Evolution: Pitch Black",
+      "title": "Pokemon TCG: Mega Evolution - Pitch Black Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 165.00,
+      "keywords": ["pitch black", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me5-bundle",
+      "set_code": "ME05",
+      "set_name": "Mega Evolution: Pitch Black",
+      "title": "Pokemon TCG: Mega Evolution - Pitch Black Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 39.00,
+      "keywords": ["pitch black", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "me7-bb",
+      "set_code": "ME07",
+      "set_name": "Mega Evolution: Flowing Fists",
+      "title": "Pokemon TCG: Mega Evolution - Flowing Fists Booster Display Box (36 Packs)",
+      "product_type": "booster_box",
+      "msrp_usd": 161.64,
+      "market_price_usd": 195.00,
+      "keywords": ["flowing fists", "mega evolution", "booster display box", "booster box", "36 packs"]
+    },
+    {
+      "sku": "me7-etb",
+      "set_code": "ME07",
+      "set_name": "Mega Evolution: Flowing Fists",
+      "title": "Pokemon TCG: Mega Evolution - Flowing Fists Elite Trainer Box",
+      "product_type": "etb",
+      "msrp_usd": 49.99,
+      "market_price_usd": 68.00,
+      "keywords": ["flowing fists", "mega evolution", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "me7-pc-etb",
+      "set_code": "ME07",
+      "set_name": "Mega Evolution: Flowing Fists",
+      "title": "Pokemon TCG: Mega Evolution - Flowing Fists Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "msrp_usd": 59.99,
+      "market_price_usd": 160.00,
+      "keywords": ["flowing fists", "mega evolution", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "me7-bundle",
+      "set_code": "ME07",
+      "set_name": "Mega Evolution: Flowing Fists",
+      "title": "Pokemon TCG: Mega Evolution - Flowing Fists Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "msrp_usd": 26.94,
+      "market_price_usd": 38.00,
+      "keywords": ["flowing fists", "mega evolution", "booster bundle", "6 packs"]
+    },
+    {
       "sku": "sv3pt5-upc",
       "set_code": "SV3.5",
       "set_name": "Scarlet & Violet: 151",

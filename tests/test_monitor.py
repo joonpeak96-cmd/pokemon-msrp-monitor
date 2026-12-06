@@ -175,10 +175,10 @@ class TieredPricingAndStoreTests(unittest.TestCase):
         self.assertTrue(required_skus.issubset(skus))
 
     def test_30th_celebration_and_japanese_msrp_shipping_cap(self) -> None:
-        # 30th Celebration Night UPC: MSRP=$179.99, Market=$285.00 => ceiling = $194.99
+        # 30th Celebration Night UPC: MSRP=$179.99, Market=$285.00 => UPC ceiling = min(285.00, 179.99 + 25) = $204.99
         upc_ok = SightingInput(
             title="Pokemon TCG: 30th Celebration Ultra-Premium Collection - Night (Umbreon ex)",
-            price_usd=189.99,
+            price_usd=204.99,
             url="https://www.target.com/p/30th-celebration-upc-night",
             retailer_id="target",
             seller_name="Target",
@@ -186,7 +186,21 @@ class TieredPricingAndStoreTests(unittest.TestCase):
         res_upc = evaluate_sighting(upc_ok, self.catalog, benchmark="tiered")
         self.assertTrue(res_upc.accepted)
         self.assertEqual(res_upc.price_label, "[WITHIN CAP & <= MARKET]")
-        self.assertAlmostEqual(res_upc.ceiling_usd, 194.99, places=2)
+        self.assertAlmostEqual(res_upc.ceiling_usd, 204.99, places=2)
+
+        upc_over = SightingInput(
+            title="Pokemon TCG: 30th Celebration Ultra-Premium Collection - Night (Umbreon ex)",
+            price_usd=205.00,
+            url="https://www.target.com/p/30th-celebration-upc-night",
+            retailer_id="target",
+            seller_name="Target",
+        )
+        self.assertFalse(evaluate_sighting(upc_over, self.catalog, benchmark="tiered").accepted)
+
+        # Verify newly added in-print English & Japanese sets exist
+        skus = {item.sku for item in self.catalog}
+        for sku in ("sv10pt5b-etb", "me1-bb", "me2-bb", "me2pt5-etb", "me3-bb", "me4-bb", "me5-bb", "me7-bb", "jp-m7-aura-seeker-bb"):
+            self.assertIn(sku, skus)
 
         # Japanese 151 Booster Box at JP MSRP ($40) with reasonable shipping ($12 <= $15) -> accepted
         jp_ok = SightingInput(

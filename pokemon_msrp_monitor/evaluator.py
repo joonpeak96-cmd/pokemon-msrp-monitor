@@ -14,6 +14,8 @@ from .config import (
     LARGE_SEALED_TYPES,
     SMALL_FORMAT_MSRP_MULTIPLIER,
     SMALL_SEALED_TYPES,
+    UPC_MSRP_ADDON_USD,
+    UPC_SEALED_TYPES,
     RetailerSpec,
     match_authorized_retailer,
 )
@@ -75,19 +77,24 @@ class CatalogItem:
     def pricing_tier(self) -> str:
         if self.language == "ja":
             return "japanese_msrp"
+        if self.product_type in UPC_SEALED_TYPES:
+            return "upc"
         return "large" if self.product_type in LARGE_SEALED_TYPES else "small"
 
     def tiered_ceiling_usd(self) -> float:
         """Compute tiered price cap (never above Market Price):
         - Japanese sealed boxes: at/below Japanese MSRP (min(Market, MSRP))
-        - English large formats (ETB, PC ETB, UPC/SPC, 36-pack Booster Box): min(Market, MSRP + $15.00)
+        - English UPCs / SPCs: min(Market, MSRP + $25.00)
+        - English large formats (ETB, PC ETB, 36-pack Booster Box): min(Market, MSRP + $15.00)
         - English small formats (Booster Bundle, Tin, Mini Tin, Blister, Collection Box): min(Market, MSRP * 1.10)
         """
         msrp = float(self.msrp_usd)
         market = float(self.market_price_usd)
         if self.language == "ja":
             return round(min(market, msrp), 2)
-        if self.product_type in LARGE_SEALED_TYPES:
+        if self.product_type in UPC_SEALED_TYPES:
+            cap = round(msrp + UPC_MSRP_ADDON_USD, 2)
+        elif self.product_type in LARGE_SEALED_TYPES:
             cap = round(msrp + LARGE_FORMAT_MSRP_ADDON_USD, 2)
         elif self.product_type in SMALL_SEALED_TYPES:
             cap = round(msrp * SMALL_FORMAT_MSRP_MULTIPLIER, 2)
@@ -346,11 +353,12 @@ def evaluate_sighting(
             ceiling = item.tiered_ceiling_usd()
 
         if price > ceiling:
-            tier_rule = (
-                f"min(Market=${market:.2f}, MSRP+${LARGE_FORMAT_MSRP_ADDON_USD:.2f})"
-                if item.pricing_tier == "large"
-                else f"min(Market=${market:.2f}, MSRP*1.10)"
-            )
+            if item.pricing_tier == "upc":
+                tier_rule = f"min(Market=${market:.2f}, MSRP+${UPC_MSRP_ADDON_USD:.2f})"
+            elif item.pricing_tier == "large":
+                tier_rule = f"min(Market=${market:.2f}, MSRP+${LARGE_FORMAT_MSRP_ADDON_USD:.2f})"
+            else:
+                tier_rule = f"min(Market=${market:.2f}, MSRP*1.10)"
             return EvaluationResult(
                 accepted=False,
                 reason=(

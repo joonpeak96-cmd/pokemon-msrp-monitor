@@ -13,11 +13,13 @@ DEFAULT_WEEKLY_BUDGET_USD = 1000.0
 DEFAULT_DEDUP_HOURS = 12
 DEFAULT_MAX_FOREIGN_SHIPPING_USD = 15.00
 
-LARGE_SEALED_TYPES: frozenset[str] = frozenset({"etb", "pc_etb", "upc", "booster_box"})
+UPC_SEALED_TYPES: frozenset[str] = frozenset({"upc"})
+LARGE_SEALED_TYPES: frozenset[str] = frozenset({"etb", "pc_etb", "booster_box"})
 SMALL_SEALED_TYPES: frozenset[str] = frozenset(
     {"booster_bundle", "tin", "mini_tin", "blister", "collection_box"}
 )
 
+UPC_MSRP_ADDON_USD = 25.00
 LARGE_FORMAT_MSRP_ADDON_USD = 15.00
 SMALL_FORMAT_MSRP_MULTIPLIER = 1.10
 
