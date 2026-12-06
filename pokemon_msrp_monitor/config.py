@@ -11,6 +11,7 @@ DEFAULT_DB_PATH = Path("data/pokemon_msrp.db")
 DEFAULT_PRICES_PATH = Path("config/market_prices.json")
 DEFAULT_WEEKLY_BUDGET_USD = 1000.0
 DEFAULT_DEDUP_HOURS = 12
+DEFAULT_MAX_FOREIGN_SHIPPING_USD = 15.00
 
 LARGE_SEALED_TYPES: frozenset[str] = frozenset({"etb", "pc_etb", "upc", "booster_box"})
 SMALL_SEALED_TYPES: frozenset[str] = frozenset(
@@ -118,6 +119,22 @@ AUTHORIZED_RETAILERS: dict[str, RetailerSpec] = {
         search_url_template="https://www.samsclub.com/s/{query}",
         has_marketplace=False,
     ),
+    "pokemon_center_jp": RetailerSpec(
+        retailer_id="pokemon_center_jp",
+        display_name="Pokemon Center Japan",
+        domains=("pokemoncenter-online.com",),
+        direct_seller_names=("pokemon center japan", "pokemon center online", "pokemoncenter-online.com"),
+        search_url_template="https://www.pokemoncenter-online.com/?main_page=product_list&keyword={query}",
+        has_marketplace=False,
+    ),
+    "amazon_jp": RetailerSpec(
+        retailer_id="amazon_jp",
+        display_name="Amazon Japan",
+        domains=("amazon.co.jp",),
+        direct_seller_names=("amazon.co.jp", "amazon japan", "amazon japan g.k."),
+        search_url_template="https://www.amazon.co.jp/s?k={query}",
+        has_marketplace=True,
+    ),
     "tcg_specialist": RetailerSpec(
         retailer_id="tcg_specialist",
         display_name="Verified TCG Specialist",
@@ -174,6 +191,7 @@ class Settings:
     price_benchmark: str
     weekly_budget_usd: float
     dedup_hours: int
+    max_foreign_shipping_usd: float
     discord_webhook_url: str
     email_address: str
     imap_password: str
@@ -203,6 +221,9 @@ class Settings:
             price_benchmark=benchmark,
             weekly_budget_usd=float(os.getenv("POKEMON_WEEKLY_BUDGET_USD", str(DEFAULT_WEEKLY_BUDGET_USD))),
             dedup_hours=int(os.getenv("POKEMON_DEDUP_HOURS", str(DEFAULT_DEDUP_HOURS))),
+            max_foreign_shipping_usd=float(
+                os.getenv("POKEMON_MAX_FOREIGN_SHIPPING_USD", str(DEFAULT_MAX_FOREIGN_SHIPPING_USD))
+            ),
             discord_webhook_url=os.getenv("POKEMON_DISCORD_WEBHOOK_URL", "").strip(),
             email_address=email_address,
             imap_password=os.getenv("IMAP_PASSWORD", "").strip(),

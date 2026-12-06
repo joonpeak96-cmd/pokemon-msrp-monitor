@@ -35,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_p.add_argument("--retailer", default="", help="Retailer ID (e.g. pokemon_center, target, amazon)")
     eval_p.add_argument("--seller", default="", help="Seller name (required for marketplace hosts)")
     eval_p.add_argument("--sku", default="", help="Optional explicit catalog SKU")
+    eval_p.add_argument("--shipping", type=float, default=0.0, help="Shipping cost in USD (checked against foreign shipping cap for JP)")
     eval_p.add_argument("--preorder", action="store_true", help="Flag sighting as a pre-order")
     eval_p.add_argument("--third-party", action="store_true", help="Flag as third-party marketplace seller")
     eval_p.add_argument("--notify", action="store_true", help="Send Discord/Gmail alerts if accepted & not duplicate")
@@ -98,8 +99,14 @@ def main(argv: list[str] | None = None) -> int:
                 is_third_party=args.third_party,
                 sku=args.sku,
                 is_preorder=args.preorder,
+                shipping_usd=args.shipping,
             )
-            result = evaluate_sighting(sighting, catalog, benchmark=settings.price_benchmark)
+            result = evaluate_sighting(
+                sighting,
+                catalog,
+                benchmark=settings.price_benchmark,
+                max_foreign_shipping_usd=settings.max_foreign_shipping_usd,
+            )
             output = {
                 "accepted": result.accepted,
                 "reason": result.reason,

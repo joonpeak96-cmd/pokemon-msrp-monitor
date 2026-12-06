@@ -1,8 +1,129 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "currency": "USD",
-  "notes": "Editable canonical catalog of major English sealed Pokemon TCG sets across large formats (ETB, PC ETB, UPC/SPC, 36-pack Booster Display Box; cap = min(market, MSRP + $15)) and smaller sealed formats (Booster Bundle, Tin, Mini Tin, Blister, Collection Box; cap = min(market, MSRP * 1.10)).",
+  "notes": "Editable canonical catalog of major English & Japanese sealed Pokemon TCG sets. English large formats: min(Market, MSRP + $15); English small formats: min(Market, MSRP * 1.10); Japanese boxes: at/below JP MSRP with foreign shipping <= $15 (and landed cost <= Market).",
   "products": [
+    {
+      "sku": "ce30-upc-day",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Ultra-Premium Collection - Day (Espeon ex)",
+      "product_type": "upc",
+      "language": "en",
+      "msrp_usd": 179.99,
+      "market_price_usd": 265.00,
+      "keywords": ["30th celebration", "30th anniversary", "day", "espeon", "ultra-premium", "upc"]
+    },
+    {
+      "sku": "ce30-upc-night",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Ultra-Premium Collection - Night (Umbreon ex)",
+      "product_type": "upc",
+      "language": "en",
+      "msrp_usd": 179.99,
+      "market_price_usd": 285.00,
+      "keywords": ["30th celebration", "30th anniversary", "night", "umbreon", "ultra-premium", "upc"]
+    },
+    {
+      "sku": "ce30-etb",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Elite Trainer Box",
+      "product_type": "etb",
+      "language": "en",
+      "msrp_usd": 49.99,
+      "market_price_usd": 95.00,
+      "keywords": ["30th celebration", "30th anniversary", "elite trainer box", "etb"]
+    },
+    {
+      "sku": "ce30-pc-etb",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Pokemon Center Elite Trainer Box",
+      "product_type": "pc_etb",
+      "language": "en",
+      "msrp_usd": 59.99,
+      "market_price_usd": 215.00,
+      "keywords": ["30th celebration", "30th anniversary", "pokemon center", "elite trainer box", "pc etb"]
+    },
+    {
+      "sku": "ce30-bundle",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Booster Bundle (6 Packs)",
+      "product_type": "booster_bundle",
+      "language": "en",
+      "msrp_usd": 26.94,
+      "market_price_usd": 58.00,
+      "keywords": ["30th celebration", "30th anniversary", "booster bundle", "6 packs"]
+    },
+    {
+      "sku": "ce30-mini-tin",
+      "set_code": "CE30",
+      "set_name": "Pokemon TCG: 30th Celebration",
+      "title": "Pokemon TCG: 30th Celebration Mini Tin",
+      "product_type": "mini_tin",
+      "language": "en",
+      "msrp_usd": 9.99,
+      "market_price_usd": 18.00,
+      "keywords": ["30th celebration", "30th anniversary", "mini tin", "mini tins"]
+    },
+    {
+      "sku": "jp-30th-bb",
+      "set_code": "JP-30TH",
+      "set_name": "Japanese: 30th Anniversary Celebration",
+      "title": "Pokemon TCG Japanese: 30th Celebration Booster Box",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 40.00,
+      "market_price_usd": 110.00,
+      "keywords": ["30th", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv2a-151-bb",
+      "set_code": "JP-SV2a",
+      "set_name": "Japanese: Pokemon Card 151",
+      "title": "Pokemon TCG Japanese: Pokemon Card 151 Booster Box (20 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 40.00,
+      "market_price_usd": 135.00,
+      "keywords": ["151", "sv2a", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv8a-terastal-bb",
+      "set_code": "JP-SV8a",
+      "set_name": "Japanese: Terastal Festival ex",
+      "title": "Pokemon TCG Japanese: Terastal Festival ex High Class Booster Box (10 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 95.00,
+      "keywords": ["terastal festival", "sv8a", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv9-battle-partners-bb",
+      "set_code": "JP-SV9",
+      "set_name": "Japanese: Battle Partners",
+      "title": "Pokemon TCG Japanese: Battle Partners Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 85.00,
+      "keywords": ["battle partners", "sv9", "japanese", "jp", "booster box"]
+    },
+    {
+      "sku": "jp-sv10-team-rocket-bb",
+      "set_code": "JP-SV10",
+      "set_name": "Japanese: The Glory of Team Rocket",
+      "title": "Pokemon TCG Japanese: The Glory of Team Rocket Booster Box (30 Packs)",
+      "product_type": "booster_box",
+      "language": "ja",
+      "msrp_usd": 38.00,
+      "market_price_usd": 95.00,
+      "keywords": ["glory of team rocket", "team rocket", "sv10", "japanese", "jp", "booster box"]
+    },
     {
       "sku": "sv3pt5-upc",
       "set_code": "SV3.5",

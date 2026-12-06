@@ -1,4 +1,4 @@
-"""Strict sealed-English filtering, catalog matching, and tiered MSRP/Market cap evaluation."""
+"""Strict sealed English & Japanese filtering, catalog matching, and tiered MSRP/Market evaluation."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from urllib.parse import quote_plus
 
 from .config import (
     ALLOWED_PRODUCT_TYPES,
+    DEFAULT_MAX_FOREIGN_SHIPPING_USD,
     LARGE_FORMAT_MSRP_ADDON_USD,
     LARGE_SEALED_TYPES,
     SMALL_FORMAT_MSRP_MULTIPLIER,
@@ -17,11 +18,13 @@ from .config import (
     match_authorized_retailer,
 )
 
-NON_ENGLISH_PATTERN = re.compile(
-    r"\b(japanese|jpn|jp|korean|kor|chinese|s-chinese|t-chinese|simplified chinese|"
+DISALLOWED_LANGUAGE_PATTERN = re.compile(
+    r"\b(korean|kor|chinese|s-chinese|t-chinese|simplified chinese|"
     r"traditional chinese|french|german|spanish|italian|portuguese|thai|indonesian)\b",
     re.IGNORECASE,
 )
+
+JAPANESE_PATTERN = re.compile(r"\b(japanese|jpn|jp|sv2a|sv8a|pokemon\s+card\s+151\s+jp)\b", re.IGNORECASE)
 
 UNSEALED_OR_EXCLUDED_PATTERN = re.compile(
     r"\b(opened|unsealed|resealed|empty box|box only|code card|single card|singles|"
@@ -40,7 +43,7 @@ UPC_PATTERN = re.compile(
     re.IGNORECASE,
 )
 BOOSTER_BOX_PATTERN = re.compile(
-    r"\b(booster\s+display\s+box|booster\s+box)\b",
+    r"\b(booster\s+display\s+box|booster\s+box|high\s+class\s+pack\s+box)\b",
     re.IGNORECASE,
 )
 BOOSTER_BUNDLE_PATTERN = re.compile(r"\bbooster\s+bundle\b", re.IGNORECASE)
@@ -66,18 +69,24 @@ class CatalogItem:
     msrp_usd: float
     market_price_usd: float
     keywords: tuple[str, ...]
+    language: str = "en"
 
     @property
     def pricing_tier(self) -> str:
+        if self.language == "ja":
+            return "japanese_msrp"
         return "large" if self.product_type in LARGE_SEALED_TYPES else "small"
 
     def tiered_ceiling_usd(self) -> float:
         """Compute tiered price cap (never above Market Price):
-        - Large formats (ETB, PC ETB, UPC/SPC, 36-pack Booster Box): min(Market, MSRP + $15.00)
-        - Small formats (Booster Bundle, Tin, Mini Tin, Blister, Collection Box): min(Market, MSRP * 1.10)
+        - Japanese sealed boxes: at/below Japanese MSRP (min(Market, MSRP))
+        - English large formats (ETB, PC ETB, UPC/SPC, 36-pack Booster Box): min(Market, MSRP + $15.00)
+        - English small formats (Booster Bundle, Tin, Mini Tin, Blister, Collection Box): min(Market, MSRP * 1.10)
         """
         msrp = float(self.msrp_usd)
         market = float(self.market_price_usd)
+        if self.language == "ja":
+            return round(min(market, msrp), 2)
         if self.product_type in LARGE_SEALED_TYPES:
             cap = round(msrp + LARGE_FORMAT_MSRP_ADDON_USD, 2)
         elif self.product_type in SMALL_SEALED_TYPES:
@@ -98,6 +107,7 @@ class SightingInput:
     sku: str = ""
     in_stock: bool = True
     is_preorder: bool = False
+    shipping_usd: float = 0.0
     source: str = "manual"
     notes: str = ""
 
@@ -118,17 +128,25 @@ class EvaluationResult:
     deep_link: str = ""
 
 
+def detect_language(title: str) -> str:
+    if JAPANESE_PATTERN.search(title or ""):
+        return "ja"
+    return "en"
+
+
 def detect_product_type(title: str) -> tuple[str | None, str]:
-    """Classify sealed English Pokemon TCG products into large or small sealed formats."""
+    """Classify sealed English or Japanese Pokemon TCG products."""
     cleaned = (title or "").strip()
     if not cleaned:
         return None, "Rejected: empty product title"
 
-    if NON_ENGLISH_PATTERN.search(cleaned):
-        return None, "Rejected: non-English product detected"
+    if DISALLOWED_LANGUAGE_PATTERN.search(cleaned):
+        return None, "Rejected: unsupported non-English/non-Japanese language detected"
 
     if UNSEALED_OR_EXCLUDED_PATTERN.search(cleaned):
         return None, "Rejected: excluded or non-sealed product category"
+
+    lang = detect_language(cleaned)
 
     if PC_ETB_PATTERN.search(cleaned):
         return "pc_etb", "Matched Pokemon Center Elite Trainer Box (large)"
@@ -141,9 +159,14 @@ def detect_product_type(title: str) -> tuple[str | None, str]:
 
     if BOOSTER_BOX_PATTERN.search(cleaned):
         pack_match = re.search(r"\b(\d+)\s*[- ]?\s*packs?\b", cleaned, re.IGNORECASE)
-        if pack_match and int(pack_match.group(1)) != 36:
-            return None, f"Rejected: booster display box has {pack_match.group(1)} packs (must be 36-pack)"
-        return "booster_box", "Matched 36-Pack Booster Display Box (large)"
+        if pack_match:
+            packs = int(pack_match.group(1))
+            if lang == "ja":
+                if packs not in (10, 20, 30):
+                    return None, f"Rejected: Japanese booster box has unexpected pack count ({packs})"
+            elif packs != 36:
+                return None, f"Rejected: English booster display box has {packs} packs (must be 36-pack)"
+        return "booster_box", f"Matched Booster Display Box ({lang})"
 
     if BOOSTER_BUNDLE_PATTERN.search(cleaned):
         return "booster_bundle", "Matched Booster Bundle (small)"
@@ -160,7 +183,7 @@ def detect_product_type(title: str) -> tuple[str | None, str]:
     if TIN_PATTERN.search(cleaned):
         return "tin", "Matched Collector Tin (small)"
 
-    return None, "Rejected: title does not match an allowed sealed English Pokemon TCG format"
+    return None, "Rejected: title does not match an allowed sealed English or Japanese Pokemon TCG format"
 
 
 def match_catalog_item(
@@ -188,12 +211,13 @@ def match_catalog_item(
     if detected_type is None:
         return None, reason
 
+    detected_lang = detect_language(title)
     lower_title = title.lower()
     best_item: CatalogItem | None = None
     best_score = 0
 
     for item in catalog:
-        if item.product_type != detected_type:
+        if item.product_type != detected_type or item.language != detected_lang:
             continue
         score = 0
         set_core = item.set_name.split(":")[-1].strip().lower()
@@ -208,13 +232,13 @@ def match_catalog_item(
             continue
         for kw in item.keywords[1:]:
             if kw.lower() in lower_title:
-                score += 1
+                score += 2
         if score > best_score:
             best_score = score
             best_item = item
 
     if best_item is None:
-        return None, f"Rejected: no canonical catalog set matched for {detected_type} title"
+        return None, f"Rejected: no canonical catalog set matched for {detected_lang}/{detected_type} title"
 
     return best_item, f"Matched canonical catalog item {best_item.sku}"
 
@@ -228,8 +252,9 @@ def evaluate_sighting(
     sighting: SightingInput,
     catalog: list[CatalogItem],
     benchmark: str = "tiered",
+    max_foreign_shipping_usd: float = DEFAULT_MAX_FOREIGN_SHIPPING_USD,
 ) -> EvaluationResult:
-    """Evaluate a sighting for authorized retailer, sealed English format, and tiered MSRP/Market cap."""
+    """Evaluate a sighting for authorized retailer, sealed English/JP format, shipping, and tiered cap."""
     if not sighting.in_stock:
         return EvaluationResult(accepted=False, reason="Rejected: item is out of stock", sighting=sighting)
 
@@ -267,38 +292,81 @@ def evaluate_sighting(
         norm_benchmark = "tiered"
 
     price = round(float(sighting.price_usd), 2)
+    shipping = round(max(0.0, float(sighting.shipping_usd)), 2)
     msrp = round(float(item.msrp_usd), 2)
     market = round(float(item.market_price_usd), 2)
 
-    if norm_benchmark == "msrp":
+    # Japanese cards: must be at/below JP MSRP and avoid high foreign shipping
+    if item.language == "ja":
         ceiling = round(min(msrp, market), 2)
-    elif norm_benchmark == "market":
-        ceiling = market
+        if shipping > max_foreign_shipping_usd:
+            return EvaluationResult(
+                accepted=False,
+                reason=(
+                    f"Rejected: foreign shipping ${shipping:.2f} exceeds cap "
+                    f"${max_foreign_shipping_usd:.2f} for Japanese sealed product"
+                ),
+                benchmark_used=norm_benchmark,
+                ceiling_usd=ceiling,
+                catalog_item=item,
+                retailer=retailer,
+                sighting=sighting,
+            )
+        if price > ceiling:
+            return EvaluationResult(
+                accepted=False,
+                reason=(
+                    f"Rejected: Japanese price ${price:.2f} exceeds Japanese MSRP ceiling "
+                    f"${ceiling:.2f} (MSRP=${msrp:.2f}, Market=${market:.2f})"
+                ),
+                benchmark_used=norm_benchmark,
+                ceiling_usd=ceiling,
+                catalog_item=item,
+                retailer=retailer,
+                sighting=sighting,
+            )
+        landed = round(price + shipping, 2)
+        if landed > market:
+            return EvaluationResult(
+                accepted=False,
+                reason=f"Rejected: landed cost ${landed:.2f} (price + shipping) exceeds Market ${market:.2f}",
+                benchmark_used=norm_benchmark,
+                ceiling_usd=ceiling,
+                catalog_item=item,
+                retailer=retailer,
+                sighting=sighting,
+            )
+        label = "[JP AT/BELOW MSRP]"
     else:
-        ceiling = item.tiered_ceiling_usd()
+        if norm_benchmark == "msrp":
+            ceiling = round(min(msrp, market), 2)
+        elif norm_benchmark == "market":
+            ceiling = market
+        else:
+            ceiling = item.tiered_ceiling_usd()
 
-    if price > ceiling:
-        tier_rule = (
-            f"min(Market=${market:.2f}, MSRP+${LARGE_FORMAT_MSRP_ADDON_USD:.2f})"
-            if item.pricing_tier == "large"
-            else f"min(Market=${market:.2f}, MSRP*1.10)"
-        )
-        return EvaluationResult(
-            accepted=False,
-            reason=(
-                f"Rejected: ${price:.2f} exceeds {norm_benchmark.upper()} ceiling "
-                f"${ceiling:.2f} ({tier_rule}; MSRP=${msrp:.2f}, Market=${market:.2f})"
-            ),
-            benchmark_used=norm_benchmark,
-            ceiling_usd=ceiling,
-            catalog_item=item,
-            retailer=retailer,
-            sighting=sighting,
-            savings_vs_market_usd=round(market - price, 2),
-            delta_vs_msrp_usd=round(price - msrp, 2),
-        )
+        if price > ceiling:
+            tier_rule = (
+                f"min(Market=${market:.2f}, MSRP+${LARGE_FORMAT_MSRP_ADDON_USD:.2f})"
+                if item.pricing_tier == "large"
+                else f"min(Market=${market:.2f}, MSRP*1.10)"
+            )
+            return EvaluationResult(
+                accepted=False,
+                reason=(
+                    f"Rejected: ${price:.2f} exceeds {norm_benchmark.upper()} ceiling "
+                    f"${ceiling:.2f} ({tier_rule}; MSRP=${msrp:.2f}, Market=${market:.2f})"
+                ),
+                benchmark_used=norm_benchmark,
+                ceiling_usd=ceiling,
+                catalog_item=item,
+                retailer=retailer,
+                sighting=sighting,
+                savings_vs_market_usd=round(market - price, 2),
+                delta_vs_msrp_usd=round(price - msrp, 2),
+            )
+        label = "[AT/BELOW MSRP]" if price <= msrp else "[WITHIN CAP & <= MARKET]"
 
-    label = "[AT/BELOW MSRP]" if price <= msrp else "[WITHIN CAP & <= MARKET]"
     deep_link = sighting.url.strip() or retailer.search_url_template.format(query=quote_plus(item.title))
     fingerprint = compute_fingerprint(item.sku, retailer.retailer_id, price, deep_link)
 
@@ -311,7 +379,7 @@ def evaluate_sighting(
         catalog_item=item,
         retailer=retailer,
         sighting=sighting,
-        savings_vs_market_usd=round(market - price, 2),
+        savings_vs_market_usd=round(market - (price + shipping), 2),
         delta_vs_msrp_usd=round(price - msrp, 2),
         fingerprint=fingerprint,
         deep_link=deep_link,

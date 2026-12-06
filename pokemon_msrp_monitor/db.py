@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS catalog (
     set_name TEXT NOT NULL,
     title TEXT NOT NULL,
     product_type TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'en',
     msrp_usd REAL NOT NULL,
     market_price_usd REAL NOT NULL,
     keywords_json TEXT NOT NULL,
@@ -112,6 +113,9 @@ class MonitorStore:
 
     def init_schema(self) -> None:
         self.conn.executescript(SCHEMA_SQL)
+        cols = {row["name"] for row in self.conn.execute("PRAGMA table_info(catalog)").fetchall()}
+        if "language" not in cols:
+            self.conn.execute("ALTER TABLE catalog ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
         self.conn.commit()
 
     def sync_prices_from_file(self, prices_path: Path) -> int:
@@ -128,14 +132,15 @@ class MonitorStore:
                 self.conn.execute(
                     """
                     INSERT INTO catalog (
-                        sku, set_code, set_name, title, product_type,
+                        sku, set_code, set_name, title, product_type, language,
                         msrp_usd, market_price_usd, keywords_json, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(sku) DO UPDATE SET
                         set_code = excluded.set_code,
                         set_name = excluded.set_name,
                         title = excluded.title,
                         product_type = excluded.product_type,
+                        language = excluded.language,
                         msrp_usd = excluded.msrp_usd,
                         market_price_usd = excluded.market_price_usd,
                         keywords_json = excluded.keywords_json,
@@ -147,6 +152,7 @@ class MonitorStore:
                         str(entry["set_name"]).strip(),
                         str(entry["title"]).strip(),
                         ptype,
+                        str(entry.get("language", "en")).strip().lower(),
                         round(float(entry["msrp_usd"]), 2),
                         round(float(entry["market_price_usd"]), 2),
                         json.dumps(list(entry.get("keywords", []))),
@@ -158,8 +164,8 @@ class MonitorStore:
 
     def list_catalog(self) -> list[CatalogItem]:
         rows = self.conn.execute(
-            "SELECT sku, set_code, set_name, title, product_type, msrp_usd, market_price_usd, keywords_json "
-            "FROM catalog ORDER BY set_code, sku"
+            "SELECT sku, set_code, set_name, title, product_type, language, msrp_usd, market_price_usd, keywords_json "
+            "FROM catalog ORDER BY language, set_code, sku"
         ).fetchall()
         items: list[CatalogItem] = []
         for row in rows:
@@ -170,6 +176,7 @@ class MonitorStore:
                     set_name=row["set_name"],
                     title=row["title"],
                     product_type=row["product_type"],
+                    language=row["language"],
                     msrp_usd=float(row["msrp_usd"]),
                     market_price_usd=float(row["market_price_usd"]),
                     keywords=tuple(json.loads(row["keywords_json"])),

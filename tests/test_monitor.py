@@ -61,8 +61,8 @@ class ProductFilterTests(unittest.TestCase):
 
     def test_rejects_non_english_and_unsealed_items(self) -> None:
         rejected_titles = [
-            "Japanese Pokemon 151 Booster Box",
             "Korean Prismatic Evolutions ETB",
+            "Simplified Chinese 151 Booster Box",
             "Pokemon 151 Opened Empty Box",
             "Charizard ex PSA 10 Graded Slab",
             "Pokemon Twilight Masquerade 18-Pack Half Booster Box",
@@ -72,6 +72,12 @@ class ProductFilterTests(unittest.TestCase):
         for title in rejected_titles:
             ptype, _ = detect_product_type(title)
             self.assertIsNone(ptype, f"Should have rejected: {title}")
+
+        # Japanese sealed booster boxes ARE allowed (10/20/30 packs)
+        self.assertEqual(
+            detect_product_type("Pokemon TCG Japanese: Pokemon Card 151 Booster Box (20 Packs)")[0],
+            "booster_box",
+        )
 
 
 class AuthorizedRetailerTests(unittest.TestCase):
@@ -140,6 +146,14 @@ class TieredPricingAndStoreTests(unittest.TestCase):
         self.assertGreaterEqual(len(unique_sets), 21)
         skus = {item.sku for item in self.catalog}
         required_skus = {
+            "ce30-upc-day",
+            "ce30-upc-night",
+            "ce30-etb",
+            "ce30-pc-etb",
+            "ce30-bundle",
+            "ce30-mini-tin",
+            "jp-30th-bb",
+            "jp-sv2a-151-bb",
             "sv3pt5-upc",
             "sv3pt5-etb",
             "sv3pt5-bundle",
@@ -159,6 +173,55 @@ class TieredPricingAndStoreTests(unittest.TestCase):
             "me-delta-reign-bb",
         }
         self.assertTrue(required_skus.issubset(skus))
+
+    def test_30th_celebration_and_japanese_msrp_shipping_cap(self) -> None:
+        # 30th Celebration Night UPC: MSRP=$179.99, Market=$285.00 => ceiling = $194.99
+        upc_ok = SightingInput(
+            title="Pokemon TCG: 30th Celebration Ultra-Premium Collection - Night (Umbreon ex)",
+            price_usd=189.99,
+            url="https://www.target.com/p/30th-celebration-upc-night",
+            retailer_id="target",
+            seller_name="Target",
+        )
+        res_upc = evaluate_sighting(upc_ok, self.catalog, benchmark="tiered")
+        self.assertTrue(res_upc.accepted)
+        self.assertEqual(res_upc.price_label, "[WITHIN CAP & <= MARKET]")
+        self.assertAlmostEqual(res_upc.ceiling_usd, 194.99, places=2)
+
+        # Japanese 151 Booster Box at JP MSRP ($40) with reasonable shipping ($12 <= $15) -> accepted
+        jp_ok = SightingInput(
+            title="Pokemon TCG Japanese: Pokemon Card 151 Booster Box (20 Packs)",
+            price_usd=40.00,
+            shipping_usd=12.00,
+            url="https://www.pokemoncenter-online.com/?p_cd=sv2a",
+            retailer_id="pokemon_center_jp",
+        )
+        res_jp_ok = evaluate_sighting(jp_ok, self.catalog, benchmark="tiered", max_foreign_shipping_usd=15.0)
+        self.assertTrue(res_jp_ok.accepted)
+        self.assertEqual(res_jp_ok.price_label, "[JP AT/BELOW MSRP]")
+
+        # Reject Japanese box if foreign shipping is too high ($25 > $15)
+        jp_high_ship = SightingInput(
+            title="Pokemon TCG Japanese: Pokemon Card 151 Booster Box (20 Packs)",
+            price_usd=40.00,
+            shipping_usd=25.00,
+            url="https://www.amazon.co.jp/dp/B0SV2A",
+            retailer_id="amazon_jp",
+            seller_name="Amazon.co.jp",
+        )
+        res_jp_ship = evaluate_sighting(jp_high_ship, self.catalog, benchmark="tiered", max_foreign_shipping_usd=15.0)
+        self.assertFalse(res_jp_ship.accepted)
+        self.assertIn("foreign shipping", res_jp_ship.reason.lower())
+
+        # Reject Japanese box above Japanese MSRP ($45 > $40)
+        jp_over_msrp = SightingInput(
+            title="Pokemon TCG Japanese: Pokemon Card 151 Booster Box (20 Packs)",
+            price_usd=45.00,
+            shipping_usd=5.00,
+            url="https://www.pokemoncenter-online.com/?p_cd=sv2a",
+            retailer_id="pokemon_center_jp",
+        )
+        self.assertFalse(evaluate_sighting(jp_over_msrp, self.catalog, benchmark="tiered").accepted)
 
     def test_large_format_tiered_cap_min_market_or_msrp_plus_15(self) -> None:
         # Prismatic Evolutions ETB: MSRP=$49.99, Market=$115.00 => ceiling = min(115.00, 64.99) = $64.99
@@ -358,7 +421,7 @@ class TieredPricingAndStoreTests(unittest.TestCase):
         self.assertIn("[AT/BELOW MSRP]", subject)
         self.assertIn("Delta Reign", body)
         self.assertEqual(len(discord_payload["embeds"]), 1)
-        self.assertEqual(len(AUTHORIZED_RETAILERS), 10)
+        self.assertEqual(len(AUTHORIZED_RETAILERS), 12)
         json.dumps(discord_payload)
 
 
