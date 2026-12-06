@@ -15,7 +15,7 @@ Zero-dependency **Python 3.12** human-in-the-loop monitor for **sealed English P
 - **$1,000 Weekly Budget Cap in SQLite:** Tracks spend in `data/pokemon_msrp.db`, separating **in-stock orders** from **pending pre-orders**, plus alert deduplication.
 - **Read-Only Gmail IMAP Relay + Discord & Gmail SMTP Alerts:** Uses `INBOX` in `readonly=True` mode and reuses `IMAP_PASSWORD` for Gmail SMTP notifications alongside `POKEMON_DISCORD_WEBHOOK_URL`.
 - **24/7 GitHub Actions + Monthly Keep-Alive:**
-  - `.github/workflows/monitor.yml` runs every 10 minutes (`*/10 * * * *`) plus manual `workflow_dispatch` (`send_test_alert`) with `actions/cache@v4` for `data/pokemon_msrp.db`.
+  - `.github/workflows/monitor.yml` runs every 5 minutes (`*/5 * * * *`) plus manual `workflow_dispatch` (`send_test_alert`) with `actions/cache@v4` for `data/pokemon_msrp.db`.
   - `.github/workflows/keepalive.yml` runs monthly (`0 12 1 * *`) updating `.github/last_keepalive.txt` so GitHub never auto-pauses scheduled workflows after 60 days.
 
 ## Quick Start

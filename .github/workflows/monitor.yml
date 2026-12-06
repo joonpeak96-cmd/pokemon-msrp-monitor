@@ -2,7 +2,7 @@ name: Pokemon MSRP Monitor
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       send_test_alert:
