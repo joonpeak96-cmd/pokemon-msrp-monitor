@@ -29,7 +29,7 @@ from .evaluator import (
     evaluate_sighting,
     match_catalog_item,
 )
-from .formats import is_lottery_or_preorder, is_out_of_stock
+from .formats import is_lottery, is_lottery_or_preorder, is_out_of_stock
 from .notifier import send_sighting_alert
 
 SLICKDEALS_FEEDS: tuple[str, ...] = (
@@ -191,11 +191,13 @@ def evaluate_rss_deal(
     if retailer is None:
         return EvaluationResult(accepted=False, reason=retailer_reason)
 
+    lottery_deal = is_lottery(combined)
     is_preorder_or_lottery = is_lottery_or_preorder(combined)
     observed_price = extract_price_usd(deal.title, deal.description)
 
     if observed_price is not None:
-        # Use canonical retailer URL when deal link is a slickdeals thread URL
+        # Lotteries (Amazon Invite, Target Drop, Walmart+/Collector Con, etc.) require strict MSRP (<= MSRP)
+        effective_benchmark = "msrp" if lottery_deal else benchmark
         direct_url = deal.link
         if extract_domain(direct_url) == "slickdeals.net":
             direct_url = ""
@@ -213,14 +215,16 @@ def evaluate_rss_deal(
         result = evaluate_sighting(
             sighting,
             catalog,
-            benchmark=benchmark,
+            benchmark=effective_benchmark,
             allow_dynamic_fallback=True,
         )
-        if result.accepted and deal.link:
+        if result.accepted:
+            final_label = "[LOTTERY @ MSRP]" if lottery_deal else result.price_label
+            final_url = deal.link or result.deep_link
             return EvaluationResult(
                 accepted=True,
                 reason=result.reason,
-                price_label=result.price_label,
+                price_label=final_label,
                 benchmark_used=result.benchmark_used,
                 ceiling_usd=result.ceiling_usd,
                 catalog_item=result.catalog_item,
@@ -232,18 +236,19 @@ def evaluate_rss_deal(
                     result.catalog_item.sku if result.catalog_item else "rss",
                     retailer.retailer_id,
                     observed_price,
-                    deal.link,
+                    final_url,
                 ),
-                deep_link=deal.link,
+                deep_link=final_url,
             )
         return result
 
-    # Catch Amazon/retail lotteries and pre-orders even when the RSS title omits a dollar price
+    # Catch Amazon/Target/Walmart lotteries & pre-orders even when the RSS title omits a dollar price
     if is_preorder_or_lottery:
         item, match_reason = match_catalog_item(deal.title, catalog, allow_dynamic_fallback=True)
         if item is None:
             return EvaluationResult(accepted=False, reason=match_reason, retailer=retailer)
-        ceiling = item.tiered_ceiling_usd()
+        ceiling = item.msrp_usd if lottery_deal else item.tiered_ceiling_usd()
+        label = "[LOTTERY @ MSRP — VERIFY]" if lottery_deal else "[PRE-ORDER — VERIFY MSRP]"
         sighting = SightingInput(
             title=deal.title,
             price_usd=item.msrp_usd,
@@ -253,13 +258,13 @@ def evaluate_rss_deal(
             in_stock=True,
             is_preorder=True,
             source="slickdeals_rss",
-            notes="Pre-order / invitation lottery detected (verify price at retailer)",
+            notes="Retail lottery / pre-order detected (confirm price is at MSRP at retailer)",
         )
         return EvaluationResult(
             accepted=True,
-            reason=f"Accepted pre-order/lottery drop at {retailer.display_name}",
-            price_label="[PRE-ORDER / LOTTERY]",
-            benchmark_used=benchmark,
+            reason=f"Accepted {label} at {retailer.display_name}",
+            price_label=label,
+            benchmark_used="msrp" if lottery_deal else benchmark,
             ceiling_usd=ceiling,
             catalog_item=item,
             retailer=retailer,

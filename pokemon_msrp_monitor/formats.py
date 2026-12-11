@@ -60,9 +60,18 @@ OUT_OF_STOCK_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+LOTTERY_PATTERN = re.compile(
+    r"\b(lottery|raffle|drawing|ballot|invitation|invite[\s-]?only|invite\s+request|"
+    r"request\s+an?\s+invite|amazon\s+invite|walmart\+?\s+early\s+access|walmart\s+plus\s+early\s+access|"
+    r"collector\s+con|target\s+circle\s+drop|target\s+drop|best\s*buy\s+drop|"
+    r"virtual\s+queue|queue\s+open|early\s+access)\b",
+    re.IGNORECASE,
+)
+
+PREORDER_PATTERN = re.compile(r"\b(pre[\s-]?order|preorder)\b", re.IGNORECASE)
+
 LOTTERY_OR_PREORDER_PATTERN = re.compile(
-    r"\b(pre[\s-]?order|invitation|invite\s+request|request\s+an?\s+invite|"
-    r"amazon\s+invite|lottery|raffle|queue\s+open|early\s+access)\b",
+    f"({LOTTERY_PATTERN.pattern}|{PREORDER_PATTERN.pattern})",
     re.IGNORECASE,
 )
 
@@ -102,6 +111,11 @@ class DetectedFormat:
 def is_out_of_stock(text: str) -> bool:
     """Return True if text indicates out-of-stock/expired; uses \\boos\\b so 'booster' is safe."""
     return bool(OUT_OF_STOCK_PATTERN.search(text or ""))
+
+
+def is_lottery(text: str) -> bool:
+    """Return True if text indicates a retail lottery, invitation, early-access drop, or virtual queue."""
+    return bool(LOTTERY_PATTERN.search(text or ""))
 
 
 def is_lottery_or_preorder(text: str) -> bool:

@@ -205,7 +205,7 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         # 2) Fresh Amazon Invitation / Pre-Order on newly announced set -> accepted via dynamic fallback!
         res2 = evaluate_rss_deal(deals[1], self.catalog, now_utc=now)
         self.assertTrue(res2.accepted)
-        self.assertEqual(res2.price_label, "[PRE-ORDER / LOTTERY]")
+        self.assertEqual(res2.price_label, "[LOTTERY @ MSRP — VERIFY]")
 
         # 3) Explicit OOS deal -> rejected
         res3 = evaluate_rss_deal(deals[2], self.catalog, now_utc=now)
@@ -228,6 +228,59 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         self.assertEqual(summary["feeds_checked"], 1)
         self.assertEqual(summary["fresh_items"], 3)
         self.assertEqual(summary["matched"], 2)
+
+    def test_retail_lotteries_require_strict_msrp(self) -> None:
+        now = datetime(2026, 12, 10, 20, 0, tzinfo=timezone.utc)
+
+        # Target Circle Drop / Lottery at MSRP ($26.94) -> accepted
+        target_lotto = RssDealItem(
+            title="Target Circle Drop: Pokemon TCG Prismatic Evolutions Booster Bundle $26.94",
+            link="https://slickdeals.net/f/20001",
+            description="Target drop live at MSRP $26.94.",
+            pub_date_utc=now - timedelta(minutes=30),
+        )
+        res_t = evaluate_rss_deal(target_lotto, self.catalog, now_utc=now)
+        self.assertTrue(res_t.accepted)
+        self.assertEqual(res_t.price_label, "[LOTTERY @ MSRP]")
+
+        # Walmart+ Early Access / Collector Con lottery at MSRP ($49.99) -> accepted
+        walmart_lotto = RssDealItem(
+            title="Walmart+ Early Access Lottery: Pokemon TCG Destined Rivals Elite Trainer Box $49.99",
+            link="https://slickdeals.net/f/20002",
+            description="Walmart Collector Con early access drop at MSRP.",
+            pub_date_utc=now - timedelta(minutes=20),
+        )
+        res_w = evaluate_rss_deal(walmart_lotto, self.catalog, now_utc=now)
+        self.assertTrue(res_w.accepted)
+        self.assertEqual(res_w.price_label, "[LOTTERY @ MSRP]")
+
+        # Amazon Invite lottery ABOVE MSRP ($54.99 > $49.99 MSRP) -> REJECTED (even though <= MSRP+$15)
+        amazon_over_msrp = RssDealItem(
+            title="Amazon Invite Lottery: Pokemon TCG Destined Rivals Elite Trainer Box $54.99",
+            link="https://slickdeals.net/f/20003",
+            description="Request an invite on Amazon for $54.99.",
+            pub_date_utc=now - timedelta(minutes=15),
+        )
+        res_a_over = evaluate_rss_deal(amazon_over_msrp, self.catalog, now_utc=now)
+        self.assertFalse(res_a_over.accepted)
+
+        # IMAP email from Walmart / Amazon for lottery at MSRP vs above MSRP
+        w_msg = EmailMessage()
+        w_msg["Message-ID"] = "<wm-lotto-1@walmart.com>"
+        w_msg["From"] = "Walmart+ <noreply@walmart.com>"
+        w_msg["Subject"] = "Walmart+ Early Access Drop: Pokemon TCG Prismatic Evolutions Elite Trainer Box $49.99"
+        w_msg.set_content("Your early access link is live at https://www.walmart.com/ip/prismatic-etb for $49.99.")
+        cand_w = parse_restock_email(w_msg, self.catalog)
+        self.assertIsNotNone(cand_w)
+        assert cand_w is not None
+        self.assertEqual(cand_w.price_label, "[LOTTERY @ MSRP]")
+
+        w_over = EmailMessage()
+        w_over["Message-ID"] = "<wm-lotto-2@walmart.com>"
+        w_over["From"] = "Walmart+ <noreply@walmart.com>"
+        w_over["Subject"] = "Walmart+ Early Access Drop: Pokemon TCG Prismatic Evolutions Elite Trainer Box $59.99"
+        w_over.set_content("Your early access link is live for $59.99.")
+        self.assertIsNone(parse_restock_email(w_over, self.catalog))
 
     def test_bestbuy_api_skips_when_unset_and_evaluates_products(self) -> None:
         settings_unset = Settings(

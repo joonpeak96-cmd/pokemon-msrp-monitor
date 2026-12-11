@@ -20,7 +20,7 @@ from .config import (
 )
 from .db import MonitorStore
 from .evaluator import CatalogItem, match_catalog_item
-from .formats import is_out_of_stock
+from .formats import is_lottery, is_out_of_stock
 from .notifier import send_imap_relay_alert
 
 ALERT_SERVICE_SENDERS: dict[str, RetailerSpec] = {
@@ -51,9 +51,10 @@ ALERT_SERVICE_SENDERS: dict[str, RetailerSpec] = {
 }
 
 RESTOCK_KEYWORDS = re.compile(
-    r"\b(back\s+in\s+stock|in\s+stock|restock|invitation|invite\s+request|request\s+an?\s+invite|"
-    r"now\s+available|pre[\s-]?order|available\s+now|order\s+now|limited\s+drop|"
-    r"queue\s+open|lottery|raffle|alert|drop\s+live|stock\s+alert)\b",
+    r"\b(back\s+in\s+stock|in\s+stock|restock|invitation|invite[\s-]?only|invite\s+request|"
+    r"request\s+an?\s+invite|now\s+available|pre[\s-]?order|available\s+now|order\s+now|"
+    r"limited\s+drop|queue\s+open|virtual\s+queue|lottery|raffle|drawing|ballot|"
+    r"early\s+access|collector\s+con|target\s+circle\s+drop|target\s+drop|alert|drop\s+live|stock\s+alert)\b",
     re.IGNORECASE,
 )
 
@@ -182,8 +183,9 @@ def parse_restock_email(
             observed_price = round(candidate_price, 2)
             break
 
+    lottery_email = is_lottery(combined)
     if observed_price is not None:
-        if benchmark == "msrp":
+        if lottery_email or benchmark == "msrp":
             ceiling = round(min(item.msrp_usd, item.market_price_usd), 2) if not item.is_dynamic_fallback else item.msrp_usd
         elif benchmark == "market":
             ceiling = round(item.market_price_usd, 2)
@@ -192,9 +194,12 @@ def parse_restock_email(
 
         if observed_price > ceiling:
             return None
-        price_label = "[AT/BELOW MSRP]" if observed_price <= item.msrp_usd else "[WITHIN CAP & <= MARKET]"
+        if lottery_email:
+            price_label = "[LOTTERY @ MSRP]"
+        else:
+            price_label = "[AT/BELOW MSRP]" if observed_price <= item.msrp_usd else "[WITHIN CAP & <= MARKET]"
     else:
-        price_label = "[RESTOCK/INVITE RELAY]"
+        price_label = "[LOTTERY — VERIFY MSRP]" if lottery_email else "[RESTOCK/INVITE RELAY]"
 
     deep_link = _extract_best_link(combined, retailer)
     if not deep_link:
