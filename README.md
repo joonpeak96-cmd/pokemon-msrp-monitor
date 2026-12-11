@@ -17,7 +17,7 @@ Zero-dependency **Python 3.12** human-in-the-loop monitor for **sealed English P
   - **Broadened Read-Only Gmail IMAP Relay (`poll-imap`):** Searches recent messages (`SINCE` last 2 days, not `UNSEEN`-only) from authorized retailers plus **TrackaLacker** (`trackalacker.com`), **NowInStock** (`nowinstock.net`), **HotStock** (`hotstock.io`), and **`pokemon.com`**, using dynamic format matching for new sets.
 - **$1,000 Weekly Budget Cap in SQLite:** Tracks spend in `data/pokemon_msrp.db`, separating **in-stock orders** from **pending pre-orders**, with alert deduplication.
 - **24/7 GitHub Actions + Monthly Keep-Alive:**
-  - `.github/workflows/monitor.yml` runs `poll-rss`, `poll-bestbuy`, and `poll-imap` every 10 minutes (`*/10 * * * *`) plus manual `workflow_dispatch` (`send_test_alert`).
+  - `.github/workflows/monitor.yml` runs `poll-rss`, `poll-bestbuy`, and `poll-imap` every 5 minutes (`*/5 * * * *`) plus manual `workflow_dispatch` (`send_test_alert`).
   - `.github/workflows/keepalive.yml` runs monthly (`0 12 1 * *`) with `permissions: { contents: write }` updating `.github/last_keepalive.txt`.
 
 ## Quick Start
