@@ -2,7 +2,7 @@ name: Pokemon MSRP Monitor
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       send_test_alert:
@@ -24,10 +24,11 @@ jobs:
     env:
       POKEMON_PRICE_BENCHMARK: tiered
       POKEMON_WEEKLY_BUDGET_USD: "1000"
-      POKEMON_MAX_FOREIGN_SHIPPING_USD: "15"
+      IMAP_LOOKBACK_HOURS: "48"
       POKEMON_DISCORD_WEBHOOK_URL: ${{ secrets.POKEMON_DISCORD_WEBHOOK_URL }}
       EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
       IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
+      BESTBUY_API_KEY: ${{ secrets.BESTBUY_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,7 +49,13 @@ jobs:
       - name: Sync canonical catalog and reference market prices
         run: python -m pokemon_msrp_monitor sync-prices
 
-      - name: Poll Gmail IMAP (read-only) for authorized restock & invite emails
+      - name: Poll Slickdeals newest-deals RSS feeds (live drops, pre-orders & lotteries)
+        run: python -m pokemon_msrp_monitor poll-rss
+
+      - name: Poll Best Buy official Products API (skips cleanly if BESTBUY_API_KEY unset)
+        run: python -m pokemon_msrp_monitor poll-bestbuy
+
+      - name: Poll Gmail IMAP (read-only, SINCE last 2 days) for retailer & alert service emails
         run: python -m pokemon_msrp_monitor poll-imap
 
       - name: Print weekly budget status

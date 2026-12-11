@@ -7,11 +7,13 @@ import json
 import sys
 from pathlib import Path
 
+from .bestbuy_api import poll_bestbuy_api
 from .config import ALLOWED_PRODUCT_TYPES, Settings
 from .db import MonitorStore
 from .evaluator import SightingInput, evaluate_sighting
 from .imap_relay import poll_gmail_imap_readonly
 from .notifier import send_sighting_alert, send_test_alert
+from .rss_monitor import poll_slickdeals_rss
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("init-db", help="Initialize SQLite database schema")
     sub.add_parser("sync-prices", help="Sync canonical catalog & editable market prices from JSON")
-    sub.add_parser("list-catalog", help="List tracked English sealed Pokemon TCG SKUs")
+    sub.add_parser("list-catalog", help="List tracked sealed English Pokemon TCG SKUs")
 
     eval_p = sub.add_parser("evaluate-sighting", help="Evaluate an authorized-retailer sighting")
     eval_p.add_argument("--title", required=True, help="Product listing title")
@@ -35,12 +37,16 @@ def build_parser() -> argparse.ArgumentParser:
     eval_p.add_argument("--retailer", default="", help="Retailer ID (e.g. pokemon_center, target, amazon)")
     eval_p.add_argument("--seller", default="", help="Seller name (required for marketplace hosts)")
     eval_p.add_argument("--sku", default="", help="Optional explicit catalog SKU")
-    eval_p.add_argument("--shipping", type=float, default=0.0, help="Shipping cost in USD (checked against foreign shipping cap for JP)")
     eval_p.add_argument("--preorder", action="store_true", help="Flag sighting as a pre-order")
     eval_p.add_argument("--third-party", action="store_true", help="Flag as third-party marketplace seller")
     eval_p.add_argument("--notify", action="store_true", help="Send Discord/Gmail alerts if accepted & not duplicate")
 
-    sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only for authorized restock/invite emails")
+    rss_p = sub.add_parser("poll-rss", help="Poll Slickdeals newest-deals RSS feeds for live drops & pre-orders")
+    rss_p.add_argument("--max-age-hours", type=int, default=48, help="pubDate freshness window in hours (default: 48)")
+    rss_p.add_argument("--delay", type=float, default=3.0, help="Polite spacing in seconds between feeds (default: 3)")
+
+    sub.add_parser("poll-bestbuy", help="Poll Best Buy Products API (skips cleanly if BESTBUY_API_KEY unset)")
+    sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only (SINCE last 2 days) for restock/alert emails")
 
     order_p = sub.add_parser("record-order", help="Record an order against the $1,000 weekly budget cap")
     order_p.add_argument("--sku", required=True, help="Catalog SKU")
@@ -68,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "sync-prices":
             count = store.sync_prices_from_file(settings.prices_path)
-            print(f"Synced {count} canonical sealed English SKUs from {settings.prices_path}")
+            print(f"Synced {count} canonical sealed SKUs from {settings.prices_path}")
             return 0
 
         if args.command == "list-catalog":
@@ -99,13 +105,12 @@ def main(argv: list[str] | None = None) -> int:
                 is_third_party=args.third_party,
                 sku=args.sku,
                 is_preorder=args.preorder,
-                shipping_usd=args.shipping,
             )
             result = evaluate_sighting(
                 sighting,
                 catalog,
                 benchmark=settings.price_benchmark,
-                max_foreign_shipping_usd=settings.max_foreign_shipping_usd,
+                allow_dynamic_fallback=True,
             )
             output = {
                 "accepted": result.accepted,
@@ -138,6 +143,25 @@ def main(argv: list[str] | None = None) -> int:
                             output["channels"] = channels
             print(json.dumps(output, indent=2))
             return 0 if result.accepted else 2
+
+        if args.command == "poll-rss":
+            if not store.list_catalog():
+                store.sync_prices_from_file(settings.prices_path)
+            summary = poll_slickdeals_rss(
+                settings,
+                store,
+                max_age_hours=args.max_age_hours,
+                feed_delay_seconds=args.delay,
+            )
+            print(json.dumps(summary, indent=2))
+            return 0
+
+        if args.command == "poll-bestbuy":
+            if not store.list_catalog():
+                store.sync_prices_from_file(settings.prices_path)
+            summary = poll_bestbuy_api(settings, store)
+            print(json.dumps(summary, indent=2))
+            return 0
 
         if args.command == "poll-imap":
             if not store.list_catalog():

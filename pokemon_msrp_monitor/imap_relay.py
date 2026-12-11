@@ -1,4 +1,4 @@
-"""Read-only Gmail IMAP relay for authorized Pokemon TCG restock & invite emails."""
+"""Read-only Gmail IMAP relay for authorized retailers and restock alert services."""
 
 from __future__ import annotations
 
@@ -11,19 +11,54 @@ from email.header import decode_header
 from email.message import Message
 from urllib.parse import quote_plus
 
-from .config import AUTHORIZED_RETAILERS, RetailerSpec, Settings, extract_domain
+from .config import (
+    AUTHORIZED_RETAILERS,
+    BLOCKED_MARKETPLACE_DOMAINS,
+    RetailerSpec,
+    Settings,
+    extract_domain,
+)
 from .db import MonitorStore
 from .evaluator import CatalogItem, match_catalog_item
+from .formats import is_out_of_stock
 from .notifier import send_imap_relay_alert
 
+ALERT_SERVICE_SENDERS: dict[str, RetailerSpec] = {
+    "trackalacker": RetailerSpec(
+        retailer_id="trackalacker",
+        display_name="TrackaLacker Alert",
+        domains=("trackalacker.com",),
+        direct_seller_names=("trackalacker", "trackalacker.com"),
+        search_url_template="https://www.trackalacker.com/search?q={query}",
+        has_marketplace=False,
+    ),
+    "nowinstock": RetailerSpec(
+        retailer_id="nowinstock",
+        display_name="NowInStock Alert",
+        domains=("nowinstock.net",),
+        direct_seller_names=("nowinstock", "nowinstock.net"),
+        search_url_template="https://www.nowinstock.net/toys/pokemon/",
+        has_marketplace=False,
+    ),
+    "hotstock": RetailerSpec(
+        retailer_id="hotstock",
+        display_name="HotStock Alert",
+        domains=("hotstock.io",),
+        direct_seller_names=("hotstock", "hotstock.io"),
+        search_url_template="https://www.hotstock.io/us/search?q={query}",
+        has_marketplace=False,
+    ),
+}
+
 RESTOCK_KEYWORDS = re.compile(
-    r"\b(back\s+in\s+stock|restock|invitation|invite\s+request|now\s+available|"
-    r"pre[\s-]?order|available\s+now|order\s+now|limited\s+drop|queue\s+open)\b",
+    r"\b(back\s+in\s+stock|in\s+stock|restock|invitation|invite\s+request|request\s+an?\s+invite|"
+    r"now\s+available|pre[\s-]?order|available\s+now|order\s+now|limited\s+drop|"
+    r"queue\s+open|lottery|raffle|alert|drop\s+live|stock\s+alert)\b",
     re.IGNORECASE,
 )
 
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'\)\]]+", re.IGNORECASE)
-PRICE_PATTERN = re.compile(r"\$\s*(\d{2,4}(?:\.\d{2})?)")
+PRICE_PATTERN = re.compile(r"\$\s*(\d{1,4}(?:\.\d{2})?)")
 
 
 @dataclass(frozen=True)
@@ -75,14 +110,37 @@ def _extract_text_body(msg: Message) -> str:
 
 
 def match_sender_retailer(sender: str) -> RetailerSpec | None:
-    """Match an email sender domain strictly against verified authorized retailers."""
+    """Match sender domain against authorized retailers (incl. pokemon.com) and trusted alert services."""
     domain = extract_domain(sender)
     if not domain:
         return None
     for spec in AUTHORIZED_RETAILERS.values():
         if any(domain == d or domain.endswith(f".{d}") for d in spec.domains):
             return spec
+    for spec in ALERT_SERVICE_SENDERS.values():
+        if any(domain == d or domain.endswith(f".{d}") for d in spec.domains):
+            return spec
     return None
+
+
+def _extract_best_link(combined: str, sender_spec: RetailerSpec) -> str:
+    urls = URL_PATTERN.findall(combined)
+    # Prefer direct authorized-retailer links first (skipping blocked marketplace domains)
+    for url in urls:
+        url_domain = extract_domain(url)
+        if not url_domain:
+            continue
+        if any(url_domain == b or url_domain.endswith(f".{b}") for b in BLOCKED_MARKETPLACE_DOMAINS):
+            continue
+        for spec in AUTHORIZED_RETAILERS.values():
+            if any(url_domain == d or url_domain.endswith(f".{d}") for d in spec.domains):
+                return url.rstrip(".,;)")
+    # Fallback to sender domain link (e.g., trackalacker.com / nowinstock.net / hotstock.io)
+    for url in urls:
+        url_domain = extract_domain(url)
+        if any(url_domain == d or url_domain.endswith(f".{d}") for d in sender_spec.domains):
+            return url.rstrip(".,;)")
+    return ""
 
 
 def parse_restock_email(
@@ -90,7 +148,7 @@ def parse_restock_email(
     catalog: list[CatalogItem],
     benchmark: str = "tiered",
 ) -> ParsedRelayCandidate | None:
-    """Inspect a single email message and return a ParsedRelayCandidate if it matches rules."""
+    """Inspect an email from authorized retailers or TrackaLacker/NowInStock/HotStock/pokemon.com."""
     message_id = (msg.get("Message-ID") or "").strip()
     sender = _decode_mime_header(msg.get("From"))
     subject = _decode_mime_header(msg.get("Subject"))
@@ -101,26 +159,32 @@ def parse_restock_email(
 
     body = _extract_text_body(msg)
     combined = f"{subject}\n{body}"
+    if is_out_of_stock(subject):
+        return None
     if not RESTOCK_KEYWORDS.search(combined):
         return None
 
-    # Prefer matching on subject first, then combined text
-    item, _ = match_catalog_item(subject, catalog)
+    # Try canonical catalog first, then dynamic fallback MSRP for newly announced sets
+    item, _ = match_catalog_item(subject, catalog, allow_dynamic_fallback=False)
     if item is None:
-        item, _ = match_catalog_item(combined, catalog)
+        item, _ = match_catalog_item(combined, catalog, allow_dynamic_fallback=False)
+    if item is None:
+        item, _ = match_catalog_item(subject, catalog, allow_dynamic_fallback=True)
+    if item is None:
+        item, _ = match_catalog_item(combined, catalog, allow_dynamic_fallback=True)
     if item is None:
         return None
 
     observed_price: float | None = None
-    price_match = PRICE_PATTERN.search(combined)
-    if price_match:
-        candidate_price = float(price_match.group(1))
-        if 20.0 <= candidate_price <= 2000.0:
+    for match_str in PRICE_PATTERN.findall(combined):
+        candidate_price = float(match_str)
+        if 4.0 <= candidate_price <= 2000.0:
             observed_price = round(candidate_price, 2)
+            break
 
     if observed_price is not None:
         if benchmark == "msrp":
-            ceiling = round(min(item.msrp_usd, item.market_price_usd), 2)
+            ceiling = round(min(item.msrp_usd, item.market_price_usd), 2) if not item.is_dynamic_fallback else item.msrp_usd
         elif benchmark == "market":
             ceiling = round(item.market_price_usd, 2)
         else:
@@ -132,12 +196,7 @@ def parse_restock_email(
     else:
         price_label = "[RESTOCK/INVITE RELAY]"
 
-    deep_link = ""
-    for url in URL_PATTERN.findall(combined):
-        url_domain = extract_domain(url)
-        if any(url_domain == d or url_domain.endswith(f".{d}") for d in retailer.domains):
-            deep_link = url.rstrip(".,;)")
-            break
+    deep_link = _extract_best_link(combined, retailer)
     if not deep_link:
         deep_link = retailer.search_url_template.format(query=quote_plus(item.title))
 
@@ -157,12 +216,13 @@ def parse_restock_email(
 
 
 def poll_gmail_imap_readonly(settings: Settings, store: MonitorStore) -> dict[str, int]:
-    """Connect read-only to Gmail IMAP and relay qualifying restock/invite emails."""
+    """Connect read-only to Gmail IMAP and search recent messages (SINCE last 2 days, not UNSEEN-only)."""
     if not (settings.email_address and settings.imap_password):
         return {"scanned": 0, "relayed": 0, "skipped": 0}
 
     catalog = store.list_catalog()
-    since_date = (datetime.now(timezone.utc) - timedelta(hours=settings.imap_lookback_hours)).strftime("%d-%b-%Y")
+    lookback_hours = max(48, settings.imap_lookback_hours)
+    since_date = (datetime.now(timezone.utc) - timedelta(hours=lookback_hours)).strftime("%d-%b-%Y")
     scanned = 0
     relayed = 0
     skipped = 0
@@ -174,11 +234,12 @@ def poll_gmail_imap_readonly(settings: Settings, store: MonitorStore) -> dict[st
         if status != "OK":
             raise RuntimeError("Failed to open Gmail INBOX in read-only mode")
 
+        # Search all messages SINCE last 2 days (not UNSEEN-only)
         status, data = imap.search(None, f'(SINCE "{since_date}")')
         if status != "OK" or not data or not data[0]:
             return {"scanned": 0, "relayed": 0, "skipped": 0}
 
-        msg_nums = data[0].split()[-100:]
+        msg_nums = data[0].split()[-150:]
         budget = store.get_weekly_budget_status(weekly_cap_usd=settings.weekly_budget_usd)
 
         for num in msg_nums:

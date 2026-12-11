@@ -7,33 +7,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .formats import (
+    ALLOWED_PRODUCT_TYPES,
+    LARGE_FORMAT_MSRP_ADDON_USD,
+    LARGE_SEALED_TYPES,
+    SMALL_FORMAT_MSRP_MULTIPLIER,
+    SMALL_SEALED_TYPES,
+)
+
 DEFAULT_DB_PATH = Path("data/pokemon_msrp.db")
 DEFAULT_PRICES_PATH = Path("config/market_prices.json")
 DEFAULT_WEEKLY_BUDGET_USD = 1000.0
 DEFAULT_DEDUP_HOURS = 12
-DEFAULT_MAX_FOREIGN_SHIPPING_USD = 15.00
-
-UPC_SEALED_TYPES: frozenset[str] = frozenset({"upc"})
-LARGE_SEALED_TYPES: frozenset[str] = frozenset({"etb", "pc_etb", "booster_box"})
-SMALL_SEALED_TYPES: frozenset[str] = frozenset(
-    {"booster_bundle", "tin", "mini_tin", "blister", "collection_box"}
-)
-
-UPC_MSRP_ADDON_USD = 25.00
-LARGE_FORMAT_MSRP_ADDON_USD = 15.00
-SMALL_FORMAT_MSRP_MULTIPLIER = 1.10
-
-ALLOWED_PRODUCT_TYPES: dict[str, str] = {
-    "etb": "Elite Trainer Box",
-    "pc_etb": "Pokemon Center Elite Trainer Box",
-    "upc": "Ultra-Premium / Super-Premium Collection",
-    "booster_box": "36-Pack Booster Display Box",
-    "booster_bundle": "Booster Bundle (6-Pack)",
-    "tin": "Collector Tin",
-    "mini_tin": "Mini Tin",
-    "blister": "Blister / Tech Sticker Pack",
-    "collection_box": "Collection Box",
-}
+DEFAULT_IMAP_LOOKBACK_HOURS = 48
 
 ALLOWED_BENCHMARKS = {"tiered", "msrp", "market"}
 
@@ -52,8 +38,13 @@ AUTHORIZED_RETAILERS: dict[str, RetailerSpec] = {
     "pokemon_center": RetailerSpec(
         retailer_id="pokemon_center",
         display_name="Pokemon Center",
-        domains=("pokemoncenter.com",),
-        direct_seller_names=("pokemon center", "the pokemon company international", "pokemoncenter.com"),
+        domains=("pokemoncenter.com", "pokemon.com"),
+        direct_seller_names=(
+            "pokemon center",
+            "the pokemon company international",
+            "pokemoncenter.com",
+            "pokemon.com",
+        ),
         search_url_template="https://www.pokemoncenter.com/search/{query}",
         has_marketplace=False,
     ),
@@ -193,7 +184,6 @@ class Settings:
     price_benchmark: str
     weekly_budget_usd: float
     dedup_hours: int
-    max_foreign_shipping_usd: float
     discord_webhook_url: str
     email_address: str
     imap_password: str
@@ -203,6 +193,7 @@ class Settings:
     smtp_host: str
     smtp_port: int
     imap_lookback_hours: int
+    bestbuy_api_key: str
 
     @classmethod
     def from_env(
@@ -223,9 +214,6 @@ class Settings:
             price_benchmark=benchmark,
             weekly_budget_usd=float(os.getenv("POKEMON_WEEKLY_BUDGET_USD", str(DEFAULT_WEEKLY_BUDGET_USD))),
             dedup_hours=int(os.getenv("POKEMON_DEDUP_HOURS", str(DEFAULT_DEDUP_HOURS))),
-            max_foreign_shipping_usd=float(
-                os.getenv("POKEMON_MAX_FOREIGN_SHIPPING_USD", str(DEFAULT_MAX_FOREIGN_SHIPPING_USD))
-            ),
             discord_webhook_url=os.getenv("POKEMON_DISCORD_WEBHOOK_URL", "").strip(),
             email_address=email_address,
             imap_password=os.getenv("IMAP_PASSWORD", "").strip(),
@@ -234,7 +222,8 @@ class Settings:
             imap_port=int(os.getenv("IMAP_PORT", "993")),
             smtp_host=os.getenv("SMTP_HOST", "smtp.gmail.com").strip(),
             smtp_port=int(os.getenv("SMTP_PORT", "465")),
-            imap_lookback_hours=int(os.getenv("IMAP_LOOKBACK_HOURS", "24")),
+            imap_lookback_hours=int(os.getenv("IMAP_LOOKBACK_HOURS", str(DEFAULT_IMAP_LOOKBACK_HOURS))),
+            bestbuy_api_key=os.getenv("BESTBUY_API_KEY", "").strip(),
         )
 
 
