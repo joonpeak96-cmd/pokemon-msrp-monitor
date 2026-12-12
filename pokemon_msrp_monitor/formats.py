@@ -63,6 +63,7 @@ OUT_OF_STOCK_PATTERN = re.compile(
 LOTTERY_PATTERN = re.compile(
     r"\b(lottery|raffle|drawing|ballot|invitation|invite[\s-]?only|invite\s+request|"
     r"request\s+an?\s+invite|amazon\s+invite|walmart\+?\s+early\s+access|walmart\s+plus\s+early\s+access|"
+    r"walmart\s+daily\s+drop|walmart\s+deal\s+drop|collectibles/draw|"
     r"collector\s+con|target\s+circle\s+drop|target\s+drop|best\s*buy\s+drop|"
     r"virtual\s+queue|queue\s+open|early\s+access)\b",
     re.IGNORECASE,

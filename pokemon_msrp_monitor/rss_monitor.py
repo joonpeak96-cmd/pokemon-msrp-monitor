@@ -29,13 +29,23 @@ from .evaluator import (
     evaluate_sighting,
     match_catalog_item,
 )
-from .formats import is_lottery, is_lottery_or_preorder, is_out_of_stock
+from .formats import (
+    POKEMON_CONTEXT_PATTERN,
+    is_lottery,
+    is_lottery_or_preorder,
+    is_out_of_stock,
+    slugify_sku,
+)
 from .notifier import send_sighting_alert
 
+# Quoted phrase queries ensure Slickdeals returns genuine Pokemon TCG deals rather than unrelated items
 SLICKDEALS_FEEDS: tuple[str, ...] = (
-    "https://slickdeals.net/newsearch.php?q=pokemon+tcg&searcharea=deals&searchin=first&sort=newest&rss=1",
-    "https://slickdeals.net/newsearch.php?q=pokemon+elite+trainer+box&searcharea=deals&searchin=first&sort=newest&rss=1",
-    "https://slickdeals.net/newsearch.php?q=pokemon+booster&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon+tcg%22&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon%22+%22elite+trainer+box%22&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon%22+%22booster%22&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon%22+%22ultra+premium%22&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon%22+%22invitation%22&searcharea=deals&searchin=first&sort=newest&rss=1",
+    "https://slickdeals.net/newsearch.php?q=%22pokemon%22+%22drop%22&searcharea=deals&searchin=first&sort=newest&rss=1",
 )
 
 DEFAULT_RSS_MAX_AGE_HOURS = 48
@@ -184,6 +194,9 @@ def evaluate_rss_deal(
         return EvaluationResult(accepted=False, reason=f"Rejected: RSS item older than {max_age_hours}h")
 
     combined = f"{deal.title} {deal.description}"
+    if not POKEMON_CONTEXT_PATTERN.search(combined):
+        return EvaluationResult(accepted=False, reason="Rejected: RSS item is not Pokemon TCG related")
+
     if is_out_of_stock(combined):
         return EvaluationResult(accepted=False, reason="Rejected: RSS item indicates out of stock / expired")
 
@@ -245,6 +258,22 @@ def evaluate_rss_deal(
     # Catch Amazon/Target/Walmart lotteries & pre-orders even when the RSS title omits a dollar price
     if is_preorder_or_lottery:
         item, match_reason = match_catalog_item(deal.title, catalog, allow_dynamic_fallback=True)
+        if item is None:
+            item, match_reason = match_catalog_item(combined, catalog, allow_dynamic_fallback=True)
+        if item is None and lottery_deal and re.search(r"\b(trading\s+card|tcg|pok[eé]mon)\b", combined, re.IGNORECASE):
+            # Multi-set official retail drop event (e.g. Walmart Daily Drop / Target Drop Schedule)
+            item = CatalogItem(
+                sku=slugify_sku(deal.title, "etb"),
+                set_code="DROP",
+                set_name="Multi-Set Retail Drop Event",
+                title=deal.title.strip(),
+                product_type="etb",
+                msrp_usd=49.99,
+                market_price_usd=49.99,
+                keywords=(),
+                language="en",
+                is_dynamic_fallback=True,
+            )
         if item is None:
             return EvaluationResult(accepted=False, reason=match_reason, retailer=retailer)
         ceiling = item.msrp_usd if lottery_deal else item.tiered_ceiling_usd()

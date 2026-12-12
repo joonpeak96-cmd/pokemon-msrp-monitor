@@ -177,6 +177,22 @@ BLOCKED_MARKETPLACE_DOMAINS: tuple[str, ...] = (
 )
 
 
+def load_dotenv_if_present(env_path: Path | None = None) -> None:
+    """Zero-dependency .env loader for local / Task Scheduler runs (does not overwrite existing env vars)."""
+    candidate = env_path or Path(".env")
+    if not candidate.is_file():
+        return
+    for raw_line in candidate.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path
@@ -201,6 +217,7 @@ class Settings:
         db_path: Path | None = None,
         prices_path: Path | None = None,
     ) -> "Settings":
+        load_dotenv_if_present()
         benchmark = os.getenv("POKEMON_PRICE_BENCHMARK", "tiered").strip().lower()
         if benchmark not in ALLOWED_BENCHMARKS:
             benchmark = "tiered"

@@ -216,7 +216,23 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         self.assertFalse(res4.accepted)
 
         # End-to-end poll_slickdeals_rss with injected fetcher (no network, 0s delay in unit test)
-        settings = Settings.from_env(db_path=self.db_path, prices_path=PRICES_PATH)
+        settings = Settings(
+            db_path=self.db_path,
+            prices_path=PRICES_PATH,
+            price_benchmark="tiered",
+            weekly_budget_usd=1000.0,
+            dedup_hours=12,
+            discord_webhook_url="",
+            email_address="",
+            imap_password="",
+            alert_email_to="",
+            imap_host="imap.gmail.com",
+            imap_port=993,
+            smtp_host="smtp.gmail.com",
+            smtp_port=465,
+            imap_lookback_hours=48,
+            bestbuy_api_key="",
+        )
         summary = poll_slickdeals_rss(
             settings,
             self.store,
@@ -281,6 +297,26 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         w_over["Subject"] = "Walmart+ Early Access Drop: Pokemon TCG Prismatic Evolutions Elite Trainer Box $59.99"
         w_over.set_content("Your early access link is live for $59.99.")
         self.assertIsNone(parse_restock_email(w_over, self.catalog))
+
+        # Multi-set Walmart Daily Drop event caught cleanly
+        wm_daily = RssDealItem(
+            title="Walmart Daily Drop: Limited-Stock Pokémon Trading Card Sets & More",
+            link="https://slickdeals.net/f/20004",
+            description="https://www.walmart.com/shop/collectibles/draw Drop includes Pokemon TCG sets",
+            pub_date_utc=now - timedelta(minutes=10),
+        )
+        res_daily = evaluate_rss_deal(wm_daily, self.catalog, now_utc=now)
+        self.assertTrue(res_daily.accepted)
+        self.assertEqual(res_daily.price_label, "[LOTTERY @ MSRP — VERIFY]")
+
+        # Non-Pokemon TCG deals (Magic: The Gathering) rejected even if Booster Box matches
+        mtg_deal = RssDealItem(
+            title="Amazon: Magic: The Gathering Play Booster Box $118.75",
+            link="https://slickdeals.net/f/20005",
+            description="Magic The Gathering box at Amazon",
+            pub_date_utc=now - timedelta(minutes=5),
+        )
+        self.assertFalse(evaluate_rss_deal(mtg_deal, self.catalog, now_utc=now).accepted)
 
     def test_bestbuy_api_skips_when_unset_and_evaluates_products(self) -> None:
         settings_unset = Settings(
