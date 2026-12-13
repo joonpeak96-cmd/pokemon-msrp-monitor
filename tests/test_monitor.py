@@ -23,6 +23,7 @@ from pokemon_msrp_monitor.rss_monitor import (
     parse_rss_xml,
     poll_slickdeals_rss,
 )
+from pokemon_msrp_monitor.shopify_atom import evaluate_specialist_item, parse_shopify_atom_xml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PRICES_PATH = REPO_ROOT / "config" / "market_prices.json"
@@ -317,6 +318,38 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
             pub_date_utc=now - timedelta(minutes=5),
         )
         self.assertFalse(evaluate_rss_deal(mtg_deal, self.catalog, now_utc=now).accepted)
+
+    def test_shopify_atom_specialist_feed_parser_and_caps(self) -> None:
+        now = datetime(2026, 12, 12, 20, 0, tzinfo=timezone.utc)
+        fresh_iso = (now - timedelta(hours=3)).isoformat()
+        atom_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+        <feed xml:lang="en" xmlns="http://www.w3.org/2005/Atom" xmlns:s="http://jadedpixel.com/-/spec/shopify">
+          <entry>
+            <id>https://www.smokeandmirrorshobby.com/products/1</id>
+            <updated>{fresh_iso}</updated>
+            <link rel="alternate" type="text/html" href="https://www.smokeandmirrorshobby.com/products/30th-tin"/>
+            <title>Pokémon TCG: 30th Celebration ex Tin (Greninja ex)</title>
+            <summary>Factory sealed English Pokemon TCG Tin.</summary>
+            <s:variant><s:price>24.99</s:price></s:variant>
+          </entry>
+          <entry>
+            <id>https://www.smokeandmirrorshobby.com/products/2</id>
+            <updated>{fresh_iso}</updated>
+            <link rel="alternate" type="text/html" href="https://www.smokeandmirrorshobby.com/products/overpriced-etb"/>
+            <title>Pokemon TCG: Prismatic Evolutions Elite Trainer Box</title>
+            <summary>Sealed ETB</summary>
+            <s:variant><s:price>99.99</s:price></s:variant>
+          </entry>
+        </feed>"""
+
+        entries = parse_shopify_atom_xml(atom_xml, store_name="Smoke and Mirrors Hobby")
+        self.assertEqual(len(entries), 2)
+        res_tin = evaluate_specialist_item(entries[0], self.catalog, now_utc=now)
+        self.assertTrue(res_tin.accepted)
+        self.assertEqual(res_tin.price_label, "[AT/BELOW MSRP]")
+        # $99.99 ETB exceeds $64.99 cap -> rejected
+        res_over = evaluate_specialist_item(entries[1], self.catalog, now_utc=now)
+        self.assertFalse(res_over.accepted)
 
     def test_bestbuy_api_skips_when_unset_and_evaluates_products(self) -> None:
         settings_unset = Settings(

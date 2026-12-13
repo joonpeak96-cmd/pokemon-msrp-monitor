@@ -48,6 +48,22 @@ ALERT_SERVICE_SENDERS: dict[str, RetailerSpec] = {
         search_url_template="https://www.hotstock.io/us/search?q={query}",
         has_marketplace=False,
     ),
+    "restockradar": RetailerSpec(
+        retailer_id="restockradar",
+        display_name="RestockRadar Alert",
+        domains=("restockradarapp.com", "restockradar.com"),
+        direct_seller_names=("restockradar",),
+        search_url_template="https://restockradarapp.com/",
+        has_marketplace=False,
+    ),
+    "page_monitor": RetailerSpec(
+        retailer_id="page_monitor",
+        display_name="Page Monitor Alert",
+        domains=("distill.io", "visualping.io"),
+        direct_seller_names=("distill", "visualping"),
+        search_url_template="https://www.pokemoncenter.com/search/{query}",
+        has_marketplace=False,
+    ),
 }
 
 RESTOCK_KEYWORDS = re.compile(

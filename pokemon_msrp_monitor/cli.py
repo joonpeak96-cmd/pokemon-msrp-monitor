@@ -14,6 +14,7 @@ from .evaluator import SightingInput, evaluate_sighting
 from .imap_relay import poll_gmail_imap_readonly
 from .notifier import send_sighting_alert, send_test_alert
 from .rss_monitor import poll_slickdeals_rss
+from .shopify_atom import poll_specialist_atom_feeds
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     rss_p = sub.add_parser("poll-rss", help="Poll Slickdeals newest-deals RSS feeds for live drops & pre-orders")
     rss_p.add_argument("--max-age-hours", type=int, default=48, help="pubDate freshness window in hours (default: 48)")
     rss_p.add_argument("--delay", type=float, default=3.0, help="Polite spacing in seconds between feeds (default: 3)")
+
+    spec_p = sub.add_parser("poll-specialists", help="Poll verified TCG specialist Shopify Atom feeds")
+    spec_p.add_argument("--max-age-hours", type=int, default=48, help="Atom updated freshness window in hours (default: 48)")
+    spec_p.add_argument("--delay", type=float, default=2.0, help="Polite spacing in seconds between feeds (default: 2)")
 
     sub.add_parser("poll-bestbuy", help="Poll Best Buy Products API (skips cleanly if BESTBUY_API_KEY unset)")
     sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only (SINCE last 2 days) for restock/alert emails")
@@ -148,6 +153,18 @@ def main(argv: list[str] | None = None) -> int:
             if not store.list_catalog():
                 store.sync_prices_from_file(settings.prices_path)
             summary = poll_slickdeals_rss(
+                settings,
+                store,
+                max_age_hours=args.max_age_hours,
+                feed_delay_seconds=args.delay,
+            )
+            print(json.dumps(summary, indent=2))
+            return 0
+
+        if args.command == "poll-specialists":
+            if not store.list_catalog():
+                store.sync_prices_from_file(settings.prices_path)
+            summary = poll_specialist_atom_feeds(
                 settings,
                 store,
                 max_age_hours=args.max_age_hours,

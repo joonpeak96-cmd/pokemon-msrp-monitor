@@ -52,6 +52,9 @@ jobs:
       - name: Poll Slickdeals newest-deals RSS feeds (live drops, pre-orders & lotteries)
         run: python -m pokemon_msrp_monitor poll-rss
 
+      - name: Poll verified TCG specialist Shopify Atom feeds (Smoke & Mirrors, Zulu's, Josh's, Safari Zone)
+        run: python -m pokemon_msrp_monitor poll-specialists
+
       - name: Poll Best Buy official Products API (skips cleanly if BESTBUY_API_KEY unset)
         run: python -m pokemon_msrp_monitor poll-bestbuy
 
