@@ -216,6 +216,49 @@ def send_imap_relay_alert(
     return channels
 
 
+def send_link_audit_alert(
+    settings: Settings,
+    failures: list[object],
+    total_checked: int,
+) -> list[str]:
+    """Alert Discord + Gmail when the daily Pokemon feed/link audit finds broken feeds or URLs."""
+    subject = f"[POKEMON LINK AUDIT ALERT] {len(failures)}/{total_checked} feed(s)/link(s) need attention"
+    lines = [
+        "Daily Pokemon Monitor Feed & Link Audit — Issues Detected",
+        "=" * 60,
+        f"Checked: {total_checked} | Failed: {len(failures)}",
+        "",
+    ]
+    embed_fields: list[dict] = []
+    for f in failures:
+        name = getattr(f, "name", "Unknown")
+        category = getattr(f, "category", "")
+        detail = getattr(f, "detail", "")
+        url = getattr(f, "url", "")
+        lines.append(f"- [{category}] {name}: {detail} ({url})")
+        embed_fields.append({"name": f"{name} ({category})", "value": f"{detail}\n{url}"[:1000], "inline": False})
+
+    body = "\n".join(lines)
+    discord_payload = {
+        "username": "Pokemon MSRP Monitor",
+        "embeds": [
+            {
+                "title": f"[LINK AUDIT ALERT] {len(failures)} Pokemon feed(s)/link(s) failing",
+                "color": 0xE67E22,
+                "description": "The daily Pokemon monitor audit detected broken RSS/Atom feeds or links:",
+                "fields": embed_fields[:10],
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        ],
+    }
+    channels: list[str] = []
+    if settings.discord_webhook_url and _post_discord_webhook(settings.discord_webhook_url, discord_payload):
+        channels.append("discord")
+    if settings.email_address and settings.imap_password and _send_gmail_smtp(settings, subject, body):
+        channels.append("gmail_smtp")
+    return channels
+
+
 def send_test_alert(settings: Settings, budget: WeeklyBudgetStatus, catalog_count: int) -> list[str]:
     """Send a live verification alert to Discord and Gmail SMTP."""
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")

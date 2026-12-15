@@ -16,6 +16,7 @@ from pokemon_msrp_monitor.db import MonitorStore
 from pokemon_msrp_monitor.evaluator import SightingInput, detect_product_type, evaluate_sighting
 from pokemon_msrp_monitor.formats import compute_tiered_ceiling, detect_sealed_english_format, is_out_of_stock
 from pokemon_msrp_monitor.imap_relay import parse_restock_email
+from pokemon_msrp_monitor.link_audit import audit_retailer_templates, audit_rss_feeds
 from pokemon_msrp_monitor.notifier import build_sighting_alert_messages
 from pokemon_msrp_monitor.rss_monitor import (
     RssDealItem,
@@ -350,6 +351,23 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         # $99.99 ETB exceeds $64.99 cap -> rejected
         res_over = evaluate_specialist_item(entries[1], self.catalog, now_utc=now)
         self.assertFalse(res_over.accepted)
+
+    def test_daily_pokemon_link_audit(self) -> None:
+        template_results = audit_retailer_templates()
+        self.assertGreaterEqual(len(template_results), 10)
+        self.assertTrue(all(r.ok for r in template_results))
+
+        sample_rss = "<rss version='2.0'><channel><item><title>Test</title><link>https://example.com</link></item></channel></rss>"
+        ok_feeds = audit_rss_feeds(feeds=("https://example.test/rss",), delay_seconds=0.0, fetcher=lambda _u: sample_rss)
+        self.assertEqual(len(ok_feeds), 1)
+        self.assertTrue(ok_feeds[0].ok)
+
+        def _fail(_u: str) -> str:
+            raise OSError("network error")
+
+        bad_feeds = audit_rss_feeds(feeds=("https://example.test/bad",), delay_seconds=0.0, fetcher=_fail)
+        self.assertEqual(len(bad_feeds), 1)
+        self.assertFalse(bad_feeds[0].ok)
 
     def test_bestbuy_api_skips_when_unset_and_evaluates_products(self) -> None:
         settings_unset = Settings(

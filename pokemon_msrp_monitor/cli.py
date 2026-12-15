@@ -12,6 +12,7 @@ from .config import ALLOWED_PRODUCT_TYPES, Settings
 from .db import MonitorStore
 from .evaluator import SightingInput, evaluate_sighting
 from .imap_relay import poll_gmail_imap_readonly
+from .link_audit import run_daily_pokemon_link_audit
 from .notifier import send_sighting_alert, send_test_alert
 from .rss_monitor import poll_slickdeals_rss
 from .shopify_atom import poll_specialist_atom_feeds
@@ -52,6 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("poll-bestbuy", help="Poll Best Buy Products API (skips cleanly if BESTBUY_API_KEY unset)")
     sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only (SINCE last 2 days) for restock/alert emails")
+    audit_p = sub.add_parser("audit-links", help="Audit retailer templates, Slickdeals RSS, and specialist Atom feeds")
+    audit_p.add_argument("--offline", action="store_true", help="Only audit retailer URL templates without HTTP calls")
+    audit_p.add_argument("--no-notify", action="store_true", help="Do not send Discord/Gmail alerts on failure")
 
     order_p = sub.add_parser("record-order", help="Record an order against the $1,000 weekly budget cap")
     order_p.add_argument("--sku", required=True, help="Catalog SKU")
@@ -186,6 +190,15 @@ def main(argv: list[str] | None = None) -> int:
             summary = poll_gmail_imap_readonly(settings, store)
             print(json.dumps(summary, indent=2))
             return 0
+
+        if args.command == "audit-links":
+            summary = run_daily_pokemon_link_audit(
+                settings=settings,
+                check_live=not args.offline,
+                notify_on_issues=not args.no_notify,
+            )
+            print(json.dumps(summary, indent=2))
+            return 0 if summary["issues_found"] == 0 else 2
 
         if args.command == "record-order":
             ok, order_id, status = store.record_order(
