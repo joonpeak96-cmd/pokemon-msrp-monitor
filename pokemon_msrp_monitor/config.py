@@ -201,6 +201,9 @@ class Settings:
     weekly_budget_usd: float
     dedup_hours: int
     discord_webhook_url: str
+    discord_bot_token: str
+    discord_channel_id: str
+    discord_allowed_user_ids: tuple[str, ...]
     email_address: str
     imap_password: str
     alert_email_to: str
@@ -225,6 +228,9 @@ class Settings:
         email_address = os.getenv("EMAIL_ADDRESS", "").strip()
         alert_email_to = os.getenv("ALERT_EMAIL_TO", "").strip() or email_address
 
+        allowed_users_raw = os.getenv("DISCORD_ALLOWED_USER_IDS", "")
+        allowed_users = tuple(u.strip() for u in allowed_users_raw.split(",") if u.strip())
+
         return cls(
             db_path=db_path or Path(os.getenv("POKEMON_DB_PATH", str(DEFAULT_DB_PATH))),
             prices_path=prices_path or Path(os.getenv("POKEMON_PRICES_PATH", str(DEFAULT_PRICES_PATH))),
@@ -232,6 +238,9 @@ class Settings:
             weekly_budget_usd=float(os.getenv("POKEMON_WEEKLY_BUDGET_USD", str(DEFAULT_WEEKLY_BUDGET_USD))),
             dedup_hours=int(os.getenv("POKEMON_DEDUP_HOURS", str(DEFAULT_DEDUP_HOURS))),
             discord_webhook_url=os.getenv("POKEMON_DISCORD_WEBHOOK_URL", "").strip(),
+            discord_bot_token=os.getenv("DISCORD_BOT_TOKEN", "").strip(),
+            discord_channel_id=os.getenv("POKEMON_DISCORD_CHANNEL_ID", "").strip(),
+            discord_allowed_user_ids=allowed_users,
             email_address=email_address,
             imap_password=os.getenv("IMAP_PASSWORD", "").strip(),
             alert_email_to=alert_email_to,

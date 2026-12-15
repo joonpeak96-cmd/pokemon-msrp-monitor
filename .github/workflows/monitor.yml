@@ -10,9 +10,14 @@ on:
         required: false
         type: boolean
         default: false
+      post_rules:
+        description: "Post the bot rules & commands card to the Discord channel"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pokemon-msrp-monitor
@@ -26,12 +31,17 @@ jobs:
       POKEMON_WEEKLY_BUDGET_USD: "1000"
       IMAP_LOOKBACK_HOURS: "48"
       POKEMON_DISCORD_WEBHOOK_URL: ${{ secrets.POKEMON_DISCORD_WEBHOOK_URL }}
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      POKEMON_DISCORD_CHANNEL_ID: ${{ secrets.POKEMON_DISCORD_CHANNEL_ID }}
+      DISCORD_ALLOWED_USER_IDS: ${{ secrets.DISCORD_ALLOWED_USER_IDS }}
       EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
       IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
       BESTBUY_API_KEY: ${{ secrets.BESTBUY_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -45,6 +55,19 @@ jobs:
           key: pokemon-msrp-db-${{ github.run_id }}
           restore-keys: |
             pokemon-msrp-db-
+
+      - name: Poll Discord channel for !add / !price commands (skips cleanly if bot token unset)
+        run: python -m pokemon_msrp_monitor poll-discord
+
+      - name: Commit & push catalog updates added via Discord
+        run: |
+          if ! git diff --quiet config/market_prices.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add config/market_prices.json
+            git commit -m "chore(discord): update Pokemon market_prices.json"
+            git push
+          fi
 
       - name: Sync canonical catalog and reference market prices
         run: python -m pokemon_msrp_monitor sync-prices
@@ -63,6 +86,10 @@ jobs:
 
       - name: Print weekly budget status
         run: python -m pokemon_msrp_monitor budget-status
+
+      - name: Post rules & commands card to Discord (manual dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.post_rules == true }}
+        run: python -m pokemon_msrp_monitor post-rules
 
       - name: Send live test alert (manual dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.send_test_alert == true }}

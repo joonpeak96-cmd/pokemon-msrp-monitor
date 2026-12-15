@@ -10,6 +10,7 @@ from pathlib import Path
 from .bestbuy_api import poll_bestbuy_api
 from .config import ALLOWED_PRODUCT_TYPES, Settings
 from .db import MonitorStore
+from .discord_intake import poll_discord_commands, post_rules_to_discord
 from .evaluator import SightingInput, evaluate_sighting
 from .imap_relay import poll_gmail_imap_readonly
 from .link_audit import run_daily_pokemon_link_audit
@@ -56,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     audit_p = sub.add_parser("audit-links", help="Audit retailer templates, Slickdeals RSS, and specialist Atom feeds")
     audit_p.add_argument("--offline", action="store_true", help="Only audit retailer URL templates without HTTP calls")
     audit_p.add_argument("--no-notify", action="store_true", help="Do not send Discord/Gmail alerts on failure")
+    sub.add_parser("poll-discord", help="Poll Discord channel for !add/!price/!budget/!rules commands")
+    sub.add_parser("post-rules", help="Post formatted bot rules & commands card into Discord channel")
 
     order_p = sub.add_parser("record-order", help="Record an order against the $1,000 weekly budget cap")
     order_p.add_argument("--sku", required=True, help="Catalog SKU")
@@ -199,6 +202,22 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(json.dumps(summary, indent=2))
             return 0 if summary["issues_found"] == 0 else 2
+
+        if args.command == "poll-discord":
+            if not store.list_catalog():
+                store.sync_prices_from_file(settings.prices_path)
+            summary = poll_discord_commands(settings=settings, store=store)
+            print(json.dumps(summary, indent=2))
+            return 0
+
+        if args.command == "post-rules":
+            catalog = store.list_catalog()
+            if not catalog:
+                store.sync_prices_from_file(settings.prices_path)
+                catalog = store.list_catalog()
+            ok = post_rules_to_discord(settings=settings, catalog_count=len(catalog))
+            print(json.dumps({"posted": ok, "catalog_count": len(catalog)}, indent=2))
+            return 0 if ok else 1
 
         if args.command == "record-order":
             ok, order_id, status = store.record_order(

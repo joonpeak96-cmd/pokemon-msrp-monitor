@@ -75,6 +75,11 @@ CREATE TABLE IF NOT EXISTS imap_processed (
     processed_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_sightings_fingerprint ON sightings(fingerprint);
 """
@@ -373,4 +378,15 @@ class MonitorStore:
                 ) VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (message_id, subject, sender, matched_sku, 1 if relayed else 0, now_iso),
+            )
+
+    def get_meta(self, key: str) -> str:
+        row = self.conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row else ""
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value),
             )

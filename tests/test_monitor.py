@@ -13,6 +13,8 @@ from pathlib import Path
 from pokemon_msrp_monitor.bestbuy_api import evaluate_bestbuy_product, poll_bestbuy_api
 from pokemon_msrp_monitor.config import AUTHORIZED_RETAILERS, Settings, match_authorized_retailer
 from pokemon_msrp_monitor.db import MonitorStore
+from pokemon_msrp_monitor.discord_intake import apply_discord_messages as apply_pokemon_discord_messages
+from pokemon_msrp_monitor.discord_intake import build_rules_embed_payload as build_pokemon_rules_payload
 from pokemon_msrp_monitor.evaluator import SightingInput, detect_product_type, evaluate_sighting
 from pokemon_msrp_monitor.formats import compute_tiered_ceiling, detect_sealed_english_format, is_out_of_stock
 from pokemon_msrp_monitor.imap_relay import parse_restock_email
@@ -225,6 +227,9 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
             weekly_budget_usd=1000.0,
             dedup_hours=12,
             discord_webhook_url="",
+            discord_bot_token="",
+            discord_channel_id="",
+            discord_allowed_user_ids=(),
             email_address="",
             imap_password="",
             alert_email_to="",
@@ -369,6 +374,21 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         self.assertEqual(len(bad_feeds), 1)
         self.assertFalse(bad_feeds[0].ok)
 
+        # Discord intake !price / !add / !rules test on a temporary copy of market_prices.json
+        tmp_prices = Path(self.tmpdir.name) / "prices.json"
+        tmp_prices.write_text(PRICES_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        msgs = [
+            {"id": "101", "author": {"id": "user1", "bot": False}, "content": "!price sv3pt5-upc 260"},
+            {"id": "102", "author": {"id": "user1", "bot": False}, "content": "!add test-etb | Test Horizon | etb | 49.99 | 75.00"},
+            {"id": "103", "author": {"id": "user2", "bot": False}, "content": "!price sv3pt5-upc 999"},
+        ]
+        changed, replies = apply_pokemon_discord_messages(
+            msgs, tmp_prices, self.store, allowed_user_ids=("user1",)
+        )
+        self.assertTrue(changed)
+        self.assertEqual(len(replies), 2)  # user2 ignored by allowlist
+        json.dumps(build_pokemon_rules_payload(len(self.catalog), 1000.0))
+
     def test_bestbuy_api_skips_when_unset_and_evaluates_products(self) -> None:
         settings_unset = Settings(
             db_path=self.db_path,
@@ -377,6 +397,9 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
             weekly_budget_usd=1000.0,
             dedup_hours=12,
             discord_webhook_url="",
+            discord_bot_token="",
+            discord_channel_id="",
+            discord_allowed_user_ids=(),
             email_address="",
             imap_password="",
             alert_email_to="",
