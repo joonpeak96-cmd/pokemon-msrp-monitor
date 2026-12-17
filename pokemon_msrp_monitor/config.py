@@ -142,6 +142,7 @@ AUTHORIZED_RETAILERS: dict[str, RetailerSpec] = {
             "zulusgames.com",
             "blowoutcards.com",
             "dacardworld.com",
+            "doubleinfinitygaming.com",
         ),
         direct_seller_names=(
             "gamenerdz",
@@ -155,6 +156,7 @@ AUTHORIZED_RETAILERS: dict[str, RetailerSpec] = {
             "zulu's board game cafe",
             "blowout cards",
             "dave & adam's card world",
+            "double infinity gaming",
         ),
         search_url_template="https://www.gamenerdz.com/search.php?search_query={query}",
         has_marketplace=False,

@@ -15,7 +15,12 @@ from pokemon_msrp_monitor.config import AUTHORIZED_RETAILERS, Settings, match_au
 from pokemon_msrp_monitor.db import MonitorStore
 from pokemon_msrp_monitor.discord_intake import apply_discord_messages as apply_pokemon_discord_messages
 from pokemon_msrp_monitor.discord_intake import build_rules_embed_payload as build_pokemon_rules_payload
-from pokemon_msrp_monitor.evaluator import SightingInput, detect_product_type, evaluate_sighting
+from pokemon_msrp_monitor.evaluator import (
+    SightingInput,
+    compute_fingerprint,
+    detect_product_type,
+    evaluate_sighting,
+)
 from pokemon_msrp_monitor.formats import compute_tiered_ceiling, detect_sealed_english_format, is_out_of_stock
 from pokemon_msrp_monitor.imap_relay import parse_restock_email
 from pokemon_msrp_monitor.link_audit import audit_retailer_templates, audit_rss_feeds
@@ -495,8 +500,34 @@ class TieredPricingRssBestBuyImapTests(unittest.TestCase):
         subject, body, discord_payload = build_sighting_alert_messages(result, status2)
         self.assertIn("[AT/BELOW MSRP]", subject)
         self.assertIn("Delta Reign", body)
+        self.assertIn("@here", discord_payload.get("content", ""))
         json.dumps(discord_payload)
         self.assertGreaterEqual(len(AUTHORIZED_RETAILERS), 10)
+
+    def test_efficiency_dedup_normalization_hash_skip_and_pruning(self) -> None:
+        # Tracking params (utm_*, ref, tag) stripped so identical drops hash identically across feeds
+        fp1 = compute_fingerprint("sv3pt5-etb", "target", 49.99, "https://www.target.com/p/151-etb?utm_source=sd&ref=abc")
+        fp2 = compute_fingerprint("sv3pt5-etb", "target", 49.99, "https://www.target.com/p/151-etb/")
+        self.assertEqual(fp1, fp2)
+
+        # Second sync with unchanged JSON skips writes and returns identical catalog count
+        count_second = self.store.sync_prices_from_file(PRICES_PATH)
+        self.assertEqual(count_second, len(self.catalog))
+
+        # Double Infinity Gaming is recognized as an authorized TCG specialist
+        spec_dig, _ = match_authorized_retailer(
+            retailer_id="tcg_specialist",
+            url="https://doubleinfinitygaming.com/products/pokemon-etb",
+            seller_name="Double Infinity Gaming",
+        )
+        self.assertIsNotNone(spec_dig)
+
+        # Pruning removes stale >30d IMAP entries cleanly
+        old_ts = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        self.store.mark_imap_processed("<old@test>", "Old", "a@b.com", now_utc=old_ts)
+        pruned = self.store.prune_old_records(retention_days=30, now_utc=datetime(2026, 12, 16, tzinfo=timezone.utc))
+        self.assertEqual(pruned["imap_pruned"], 1)
+        self.assertFalse(self.store.is_imap_processed("<old@test>"))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import html
 import re
 import sys
@@ -49,7 +51,7 @@ SLICKDEALS_FEEDS: tuple[str, ...] = (
 )
 
 DEFAULT_RSS_MAX_AGE_HOURS = 48
-DEFAULT_FEED_DELAY_SECONDS = 3.0
+DEFAULT_FEED_DELAY_SECONDS = 1.5
 
 PRICE_PATTERN = re.compile(r"\$\s*(\d{1,4}(?:\.\d{2})?)")
 URL_PATTERN = re.compile(r"https?://[^\s<>\"'\)\]]+", re.IGNORECASE)
@@ -307,16 +309,55 @@ def evaluate_rss_deal(
     return EvaluationResult(accepted=False, reason="Rejected: no price or pre-order/lottery signal in RSS item")
 
 
-def fetch_rss_feed(url: str, timeout: int = 20) -> str:
+def _decode_http_body(resp) -> str:
+    raw = resp.read()
+    if (resp.headers.get("Content-Encoding") or "").lower() == "gzip":
+        try:
+            raw = gzip.decompress(raw)
+        except OSError:
+            pass
+    return raw.decode("utf-8", errors="replace")
+
+
+def fetch_rss_feed(url: str, timeout: int = 15) -> str:
     req = Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.0; +human-in-the-loop)",
+            "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.1; +human-in-the-loop)",
             "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "Accept-Encoding": "gzip",
         },
     )
     with urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+        return _decode_http_body(resp)
+
+
+def fetch_rss_feed_conditional(
+    url: str,
+    etag: str = "",
+    last_modified: str = "",
+    timeout: int = 15,
+) -> tuple[str | None, str, str]:
+    """Fetch RSS feed with gzip + ETag/Last-Modified conditional GET (returns None on 304)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.1; +human-in-the-loop)",
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        "Accept-Encoding": "gzip",
+    }
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+    req = Request(url, headers=headers)
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            new_etag = (resp.headers.get("ETag") or "").strip()
+            new_lm = (resp.headers.get("Last-Modified") or "").strip()
+            return _decode_http_body(resp), new_etag, new_lm
+    except HTTPError as exc:
+        if exc.code == 304:
+            return None, etag, last_modified
+        raise
 
 
 def poll_slickdeals_rss(
@@ -325,14 +366,15 @@ def poll_slickdeals_rss(
     feeds: tuple[str, ...] = SLICKDEALS_FEEDS,
     max_age_hours: int = DEFAULT_RSS_MAX_AGE_HOURS,
     feed_delay_seconds: float = DEFAULT_FEED_DELAY_SECONDS,
-    fetcher=fetch_rss_feed,
+    fetcher=None,
     now_utc: datetime | None = None,
 ) -> dict[str, int]:
-    """Poll Slickdeals newest-deals RSS feeds politely and alert on qualifying drops."""
+    """Poll Slickdeals newest-deals RSS feeds politely with gzip + 304 conditional caching."""
     catalog = store.list_catalog()
     budget = store.get_weekly_budget_status(weekly_cap_usd=settings.weekly_budget_usd)
 
     feeds_checked = 0
+    not_modified = 0
     items_parsed = 0
     fresh_items = 0
     matched = 0
@@ -345,7 +387,23 @@ def poll_slickdeals_rss(
         if idx > 0 and feed_delay_seconds > 0:
             time.sleep(feed_delay_seconds)
         try:
-            xml_text = fetcher(feed_url)
+            if fetcher is not None:
+                xml_text = fetcher(feed_url)
+            else:
+                key_hash = hashlib.sha256(feed_url.encode("utf-8")).hexdigest()[:12]
+                prev_etag = store.get_meta(f"rss_etag_{key_hash}")
+                prev_lm = store.get_meta(f"rss_lm_{key_hash}")
+                xml_text, new_etag, new_lm = fetch_rss_feed_conditional(
+                    feed_url, etag=prev_etag, last_modified=prev_lm
+                )
+                if new_etag and new_etag != prev_etag:
+                    store.set_meta(f"rss_etag_{key_hash}", new_etag)
+                if new_lm and new_lm != prev_lm:
+                    store.set_meta(f"rss_lm_{key_hash}", new_lm)
+                if xml_text is None:
+                    feeds_checked += 1
+                    not_modified += 1
+                    continue
             deals = parse_rss_xml(xml_text)
             feeds_checked += 1
         except (HTTPError, URLError, ET.ParseError, OSError) as exc:
@@ -394,6 +452,7 @@ def poll_slickdeals_rss(
 
     return {
         "feeds_checked": feeds_checked,
+        "not_modified": not_modified,
         "items_parsed": items_parsed,
         "fresh_items": fresh_items,
         "matched": matched,

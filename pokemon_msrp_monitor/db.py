@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
@@ -105,6 +106,8 @@ class MonitorStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.execute("PRAGMA synchronous=NORMAL")
         self.init_schema()
 
     def close(self) -> None:
@@ -123,9 +126,18 @@ class MonitorStore:
             self.conn.execute("ALTER TABLE catalog ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
         self.conn.commit()
 
-    def sync_prices_from_file(self, prices_path: Path) -> int:
-        """Load canonical sets and editable reference market prices from JSON into SQLite."""
-        data = json.loads(Path(prices_path).read_text(encoding="utf-8"))
+    def sync_prices_from_file(self, prices_path: Path, force: bool = False) -> int:
+        """Load canonical sets and editable reference market prices from JSON into SQLite.
+
+        Skips redundant SQLite writes when the file hash matches the last synced hash.
+        """
+        raw_bytes = Path(prices_path).read_bytes()
+        file_sha = hashlib.sha256(raw_bytes).hexdigest()
+        existing_count = int(self.conn.execute("SELECT COUNT(*) FROM catalog").fetchone()[0])
+        if not force and existing_count > 0 and self.get_meta("prices_file_sha256") == file_sha:
+            return existing_count
+
+        data = json.loads(raw_bytes.decode("utf-8"))
         products = data.get("products", [])
         now_iso = datetime.now(timezone.utc).isoformat()
         count = 0
@@ -165,7 +177,31 @@ class MonitorStore:
                     ),
                 )
                 count += 1
+            self.conn.execute(
+                "INSERT INTO meta (key, value) VALUES ('prices_file_sha256', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (file_sha,),
+            )
         return count
+
+    def prune_old_records(self, retention_days: int = 30, now_utc: datetime | None = None) -> dict[str, int]:
+        """Keep cached SQLite DB compact by pruning stale dedup/sighting/IMAP rows."""
+        cutoff = ((now_utc or datetime.now(timezone.utc)) - timedelta(days=retention_days)).isoformat()
+        with self.conn:
+            imap_del = self.conn.execute(
+                "DELETE FROM imap_processed WHERE processed_at < ?", (cutoff,)
+            ).rowcount or 0
+            alerts_del = self.conn.execute(
+                "DELETE FROM alerts_sent WHERE sent_at < ?", (cutoff,)
+            ).rowcount or 0
+            sightings_del = self.conn.execute(
+                "DELETE FROM sightings WHERE created_at < ?", (cutoff,)
+            ).rowcount or 0
+        return {
+            "imap_pruned": imap_del,
+            "alerts_pruned": alerts_del,
+            "sightings_pruned": sightings_del,
+        }
 
     def list_catalog(self) -> list[CatalogItem]:
         rows = self.conn.execute(

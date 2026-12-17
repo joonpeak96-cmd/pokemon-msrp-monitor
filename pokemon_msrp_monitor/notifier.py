@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import smtplib
+import sys
+import time
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from urllib.error import HTTPError, URLError
@@ -14,24 +16,57 @@ from .db import WeeklyBudgetStatus
 from .evaluator import EvaluationResult
 
 
-def _post_discord_webhook(webhook_url: str, payload: dict, timeout: int = 15) -> bool:
+def _post_discord_webhook(webhook_url: str, payload: dict, timeout: int = 15, max_retries: int = 2) -> bool:
     if not webhook_url:
         return False
     body = json.dumps(payload).encode("utf-8")
-    req = Request(
-        webhook_url,
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "pokemon-msrp-monitor/1.0 (+human-in-the-loop)",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(req, timeout=timeout) as resp:
-            return 200 <= resp.status < 300
-    except (HTTPError, URLError) as exc:
-        raise RuntimeError(f"Discord webhook delivery failed: {exc}") from exc
+    for attempt in range(max_retries + 1):
+        req = Request(
+            webhook_url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "pokemon-msrp-monitor/1.1 (+human-in-the-loop)",
+            },
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=timeout) as resp:
+                return 200 <= resp.status < 300
+        except HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504) and attempt < max_retries:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    wait_s = min(5.0, max(0.5, float(retry_after))) if retry_after else 1.5 * (attempt + 1)
+                except ValueError:
+                    wait_s = 1.5 * (attempt + 1)
+                time.sleep(wait_s)
+                continue
+            raise RuntimeError(f"Discord webhook delivery failed: {exc}") from exc
+        except URLError as exc:
+            if attempt < max_retries:
+                time.sleep(1.0 * (attempt + 1))
+                continue
+            raise RuntimeError(f"Discord webhook delivery failed: {exc}") from exc
+    return False
+
+
+def _deliver_dual_channel(settings: Settings, discord_payload: dict, subject: str, body_text: str) -> list[str]:
+    """Deliver to Discord and Gmail SMTP independently so one channel error never blocks the other."""
+    channels: list[str] = []
+    if settings.discord_webhook_url:
+        try:
+            if _post_discord_webhook(settings.discord_webhook_url, discord_payload):
+                channels.append("discord")
+        except Exception as exc:
+            print(f"Warning: Discord notification failed: {exc}", file=sys.stderr)
+    if settings.email_address and settings.imap_password:
+        try:
+            if _send_gmail_smtp(settings, subject, body_text):
+                channels.append("gmail_smtp")
+        except Exception as exc:
+            print(f"Warning: Gmail SMTP notification failed: {exc}", file=sys.stderr)
+    return channels
 
 
 def _send_gmail_smtp(
@@ -79,6 +114,17 @@ def build_sighting_alert_messages(
         f"${sighting.price_usd:.2f} at {retailer.display_name}"
     )
 
+    pct_below_market = (
+        round((result.savings_vs_market_usd / item.market_price_usd) * 100.0, 1)
+        if item.market_price_usd > 0 and result.savings_vs_market_usd > 0
+        else 0.0
+    )
+    savings_note = (
+        f"${result.savings_vs_market_usd:.2f} ({pct_below_market:.0f}% below market)"
+        if pct_below_market > 0
+        else f"${result.savings_vs_market_usd:.2f}"
+    )
+
     body = "\n".join(
         [
             f"Human-in-the-Loop Pokemon TCG Alert ({result.price_label})",
@@ -88,7 +134,7 @@ def build_sighting_alert_messages(
             f"Retailer:     {retailer.display_name} ({stock_tag})",
             f"Observed:     ${sighting.price_usd:.2f} (ceiling: ${result.ceiling_usd:.2f})",
             f"Official MSRP:${item.msrp_usd:.2f} (delta: {result.delta_vs_msrp_usd:+.2f})",
-            f"Market Ref:   ${item.market_price_usd:.2f} (savings: ${result.savings_vs_market_usd:.2f})",
+            f"Market Ref:   ${item.market_price_usd:.2f} (savings: {savings_note})",
             f"Direct Link:  {result.deep_link}",
             "",
             "Weekly Budget Cap ($1,000/wk):",
@@ -101,8 +147,9 @@ def build_sighting_alert_messages(
         ]
     )
 
-    color = 0x2ECC71 if result.price_label == "[AT/BELOW MSRP]" else 0x3498DB
-    discord_payload = {
+    is_urgent = result.price_label.startswith("[AT/BELOW MSRP") or result.price_label.startswith("[LOTTERY")
+    color = 0x2ECC71 if is_urgent else 0x3498DB
+    discord_payload: dict = {
         "username": "Pokemon MSRP Monitor",
         "embeds": [
             {
@@ -110,12 +157,13 @@ def build_sighting_alert_messages(
                 "url": result.deep_link,
                 "color": color,
                 "description": (
-                    f"**{retailer.display_name}** ({stock_tag}) — **${sighting.price_usd:.2f}**\n"
-                    f"Human-in-the-loop alert: click link to review and buy manually."
+                    f"**{retailer.display_name}** ({stock_tag}) — **${sighting.price_usd:.2f}**"
+                    + (f" (`{pct_below_market:.0f}% below market`)" if pct_below_market >= 5 else "")
+                    + "\nHuman-in-the-loop alert: click link to review and buy manually."
                 ),
                 "fields": [
                     {"name": "Product Type", "value": type_label, "inline": True},
-                    {"name": "Official MSRP", "value": f"${item.msrp_usd:.2f}", "inline": True},
+                    {"name": "Official MSRP", "value": f"${item.msrp_usd:.2f} ({result.delta_vs_msrp_usd:+.2f})", "inline": True},
                     {"name": "Market Reference", "value": f"${item.market_price_usd:.2f}", "inline": True},
                     {
                         "name": "Weekly Budget",
@@ -127,11 +175,15 @@ def build_sighting_alert_messages(
                         "inline": False,
                     },
                 ],
-                "footer": {"text": f"SKU: {item.sku} | Benchmark: {result.benchmark_used.upper()}"},
+                "footer": {"text": f"SKU: {item.sku} | Source: {sighting.source} | Cap: ${result.ceiling_usd:.2f}"},
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         ],
     }
+    if is_urgent:
+        discord_payload["content"] = (
+            f"@here 🎴 **{result.price_label}** {item.title} — **${sighting.price_usd:.2f}** at **{retailer.display_name}**!"
+        )
     return subject, body, discord_payload
 
 
@@ -141,12 +193,7 @@ def send_sighting_alert(
     budget: WeeklyBudgetStatus,
 ) -> list[str]:
     subject, body, discord_payload = build_sighting_alert_messages(result, budget)
-    channels: list[str] = []
-    if settings.discord_webhook_url and _post_discord_webhook(settings.discord_webhook_url, discord_payload):
-        channels.append("discord")
-    if settings.email_address and settings.imap_password and _send_gmail_smtp(settings, subject, body):
-        channels.append("gmail_smtp")
-    return channels
+    return _deliver_dual_channel(settings, discord_payload, subject, body)
 
 
 def send_imap_relay_alert(
@@ -208,12 +255,7 @@ def send_imap_relay_alert(
             }
         ],
     }
-    channels: list[str] = []
-    if settings.discord_webhook_url and _post_discord_webhook(settings.discord_webhook_url, discord_payload):
-        channels.append("discord")
-    if settings.email_address and settings.imap_password and _send_gmail_smtp(settings, alert_subject, body):
-        channels.append("gmail_smtp")
-    return channels
+    return _deliver_dual_channel(settings, discord_payload, alert_subject, body)
 
 
 def send_link_audit_alert(
@@ -251,12 +293,7 @@ def send_link_audit_alert(
             }
         ],
     }
-    channels: list[str] = []
-    if settings.discord_webhook_url and _post_discord_webhook(settings.discord_webhook_url, discord_payload):
-        channels.append("discord")
-    if settings.email_address and settings.imap_password and _send_gmail_smtp(settings, subject, body):
-        channels.append("gmail_smtp")
-    return channels
+    return _deliver_dual_channel(settings, discord_payload, subject, body)
 
 
 def send_test_alert(settings: Settings, budget: WeeklyBudgetStatus, catalog_count: int) -> list[str]:
@@ -302,9 +339,4 @@ def send_test_alert(settings: Settings, budget: WeeklyBudgetStatus, catalog_coun
         ],
     }
 
-    channels: list[str] = []
-    if settings.discord_webhook_url and _post_discord_webhook(settings.discord_webhook_url, discord_payload):
-        channels.append("discord")
-    if settings.email_address and settings.imap_password and _send_gmail_smtp(settings, subject, body):
-        channels.append("gmail_smtp")
-    return channels
+    return _deliver_dual_channel(settings, discord_payload, subject, body)

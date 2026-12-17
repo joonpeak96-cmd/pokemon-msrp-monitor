@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from urllib.parse import quote_plus
+from urllib.parse import parse_qsl, quote_plus, urlencode, urlparse, urlunparse
 
 from .config import RetailerSpec, match_authorized_retailer
 from .formats import (
@@ -164,8 +164,39 @@ def match_catalog_item(
     return None, f"Rejected: no canonical catalog set matched for {detected_type} title"
 
 
+_TRACKING_QUERY_PREFIXES = ("utm_", "fbclid", "gclid", "mc_", "ref", "tag", "aff", "sdsrc")
+
+
+def normalize_url_for_fingerprint(url: str) -> str:
+    """Strip volatile tracking query params so cross-feed duplicates hash identically."""
+    cleaned = (url or "").strip()
+    if not cleaned:
+        return ""
+    parsed = urlparse(cleaned)
+    if not parsed.scheme or not parsed.netloc:
+        return cleaned.lower()
+    kept_params = [
+        (k, v)
+        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+        if not any(k.lower().startswith(p) for p in _TRACKING_QUERY_PREFIXES)
+    ]
+    kept_params.sort()
+    normalized = urlunparse(
+        (
+            parsed.scheme.lower(),
+            parsed.netloc.lower(),
+            parsed.path.rstrip("/") or "/",
+            "",
+            urlencode(kept_params),
+            "",
+        )
+    )
+    return normalized
+
+
 def compute_fingerprint(sku: str, retailer_id: str, price_usd: float, url: str) -> str:
-    payload = f"{sku.lower()}|{retailer_id.lower()}|{price_usd:.2f}|{url.strip().lower()}"
+    norm_url = normalize_url_for_fingerprint(url)
+    payload = f"{sku.lower()}|{retailer_id.lower()}|{price_usd:.2f}|{norm_url}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 

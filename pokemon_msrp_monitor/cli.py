@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 from .bestbuy_api import poll_bestbuy_api
@@ -46,14 +47,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     rss_p = sub.add_parser("poll-rss", help="Poll Slickdeals newest-deals RSS feeds for live drops & pre-orders")
     rss_p.add_argument("--max-age-hours", type=int, default=48, help="pubDate freshness window in hours (default: 48)")
-    rss_p.add_argument("--delay", type=float, default=3.0, help="Polite spacing in seconds between feeds (default: 3)")
+    rss_p.add_argument("--delay", type=float, default=1.5, help="Polite spacing in seconds between feeds (default: 1.5)")
 
     spec_p = sub.add_parser("poll-specialists", help="Poll verified TCG specialist Shopify Atom feeds")
     spec_p.add_argument("--max-age-hours", type=int, default=48, help="Atom updated freshness window in hours (default: 48)")
-    spec_p.add_argument("--delay", type=float, default=2.0, help="Polite spacing in seconds between feeds (default: 2)")
+    spec_p.add_argument("--delay", type=float, default=1.5, help="Polite spacing in seconds for same-host feeds (default: 1.5)")
 
     sub.add_parser("poll-bestbuy", help="Poll Best Buy Products API (skips cleanly if BESTBUY_API_KEY unset)")
-    sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only (SINCE last 2 days) for restock/alert emails")
+    sub.add_parser("poll-imap", help="Poll Gmail IMAP read-only (UID high-water + header-first) for restock/alert emails")
+    sub.add_parser("run-cycle", help="Run full single-process cycle: sync, RSS, specialists, Best Buy, IMAP, prune & budget")
     audit_p = sub.add_parser("audit-links", help="Audit retailer templates, Slickdeals RSS, and specialist Atom feeds")
     audit_p.add_argument("--offline", action="store_true", help="Only audit retailer URL templates without HTTP calls")
     audit_p.add_argument("--no-notify", action="store_true", help="Do not send Discord/Gmail alerts on failure")
@@ -192,6 +194,49 @@ def main(argv: list[str] | None = None) -> int:
                 store.sync_prices_from_file(settings.prices_path)
             summary = poll_gmail_imap_readonly(settings, store)
             print(json.dumps(summary, indent=2))
+            return 0
+
+        if args.command == "run-cycle":
+            t0 = time.monotonic()
+            catalog_count = store.sync_prices_from_file(settings.prices_path)
+
+            t_rss = time.monotonic()
+            rss_summary = poll_slickdeals_rss(settings, store)
+            rss_sec = round(time.monotonic() - t_rss, 2)
+
+            t_spec = time.monotonic()
+            spec_summary = poll_specialist_atom_feeds(settings, store)
+            spec_sec = round(time.monotonic() - t_spec, 2)
+
+            bb_summary = poll_bestbuy_api(settings, store)
+
+            t_imap = time.monotonic()
+            try:
+                imap_summary: dict[str, object] = poll_gmail_imap_readonly(settings, store)
+            except Exception as exc:
+                print(f"Warning: IMAP poll failed: {exc}", file=sys.stderr)
+                imap_summary = {"error": str(exc)}
+            imap_sec = round(time.monotonic() - t_imap, 2)
+
+            pruned = store.prune_old_records(retention_days=30)
+            budget = store.get_weekly_budget_status(weekly_cap_usd=settings.weekly_budget_usd)
+
+            print(
+                json.dumps(
+                    {
+                        "duration_seconds": round(time.monotonic() - t0, 2),
+                        "timings_seconds": {"rss": rss_sec, "specialists": spec_sec, "imap": imap_sec},
+                        "catalog_count": catalog_count,
+                        "rss": rss_summary,
+                        "specialists": spec_summary,
+                        "bestbuy": bb_summary,
+                        "imap": imap_summary,
+                        "pruned": pruned,
+                        "budget_remaining_usd": budget.remaining_total_usd,
+                    },
+                    indent=2,
+                )
+            )
             return 0
 
         if args.command == "audit-links":

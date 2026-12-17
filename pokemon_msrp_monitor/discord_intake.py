@@ -69,7 +69,7 @@ def build_rules_embed_payload(catalog_count: int, weekly_cap_usd: float) -> dict
                         "value": (
                             f"• **Catalog:** `{catalog_count}` tracked SKUs + dynamic fallback MSRP for newly announced sets\n"
                             "• **Authorized Retailers Only:** Pokemon Center, Target, Best Buy, Amazon (direct), Walmart (direct), GameStop, Barnes & Noble, Costco, Sam's Club & verified TCG specialists (rejects eBay, TCGplayer, StockX, Mercari, Whatnot & 3P resellers)\n"
-                            f"• **Live Feeds:** 6 quoted Slickdeals RSS feeds, 5 TCG specialist Shopify Atom feeds, Best Buy API (optional), and read-only Gmail IMAP (`TrackaLacker`, `NowInStock`, `HotStock`, `pokemon.com`)\n"
+                            f"• **Live Feeds:** 6 quoted Slickdeals RSS feeds, 6 TCG specialist Shopify Atom feeds (with ETag/gzip), Best Buy API (optional), and fast UID-tracked Gmail IMAP (`TrackaLacker`, `NowInStock`, `HotStock`, `pokemon.com`)\n"
                             f"• **Weekly Budget Cap:** `${weekly_cap_usd:,.2f}/week` (separating in-stock vs pending pre-orders) + **Daily 7:00 AM ET** link/feed audit"
                         ),
                         "inline": False,

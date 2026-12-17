@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import html
 import re
 import sys
 import time
 import xml.etree.ElementTree as ET
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from .config import Settings
@@ -29,10 +34,11 @@ SPECIALIST_ATOM_FEEDS: tuple[tuple[str, str], ...] = (
     ("Zulu's Board Game Cafe", "https://zulusgames.com/collections/pokemon.atom"),
     ("Josh's Cards", "https://joshscards.com/collections/pokemon.atom"),
     ("Safari Zone Collectibles", "https://safari-zone.com/collections/pokemon.atom"),
+    ("Double Infinity Gaming", "https://doubleinfinitygaming.com/collections/pokemon.atom"),
 )
 
 DEFAULT_ATOM_MAX_AGE_HOURS = 48
-DEFAULT_ATOM_DELAY_SECONDS = 2.0
+DEFAULT_ATOM_DELAY_SECONDS = 1.5
 
 
 @dataclass(frozen=True)
@@ -149,16 +155,55 @@ def evaluate_specialist_item(
     )
 
 
-def fetch_atom_feed(url: str, timeout: int = 20) -> str:
+def _decode_atom_body(resp) -> str:
+    raw = resp.read()
+    if (resp.headers.get("Content-Encoding") or "").lower() == "gzip":
+        try:
+            raw = gzip.decompress(raw)
+        except OSError:
+            pass
+    return raw.decode("utf-8", errors="replace")
+
+
+def fetch_atom_feed(url: str, timeout: int = 15) -> str:
     req = Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.0; +human-in-the-loop)",
+            "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.1; +human-in-the-loop)",
             "Accept": "application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "Accept-Encoding": "gzip",
         },
     )
     with urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+        return _decode_atom_body(resp)
+
+
+def fetch_atom_feed_conditional(
+    url: str,
+    etag: str = "",
+    last_modified: str = "",
+    timeout: int = 15,
+) -> tuple[str | None, str, str]:
+    """Fetch Shopify Atom feed with gzip + ETag/Last-Modified conditional GET (None on 304)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; pokemon-msrp-monitor/1.1; +human-in-the-loop)",
+        "Accept": "application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        "Accept-Encoding": "gzip",
+    }
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+    req = Request(url, headers=headers)
+    try:
+        with urlopen(req, timeout=timeout) as resp:
+            new_etag = (resp.headers.get("ETag") or "").strip()
+            new_lm = (resp.headers.get("Last-Modified") or "").strip()
+            return _decode_atom_body(resp), new_etag, new_lm
+    except HTTPError as exc:
+        if exc.code == 304:
+            return None, etag, last_modified
+        raise
 
 
 def poll_specialist_atom_feeds(
@@ -167,14 +212,59 @@ def poll_specialist_atom_feeds(
     feeds: tuple[tuple[str, str], ...] = SPECIALIST_ATOM_FEEDS,
     max_age_hours: int = DEFAULT_ATOM_MAX_AGE_HOURS,
     feed_delay_seconds: float = DEFAULT_ATOM_DELAY_SECONDS,
-    fetcher=fetch_atom_feed,
+    fetcher=None,
     now_utc: datetime | None = None,
 ) -> dict[str, int]:
-    """Poll verified authorized TCG specialist Shopify Atom feeds and alert on qualifying drops."""
+    """Poll verified authorized TCG specialist Shopify Atom feeds concurrently per host."""
     catalog = store.list_catalog()
     budget = store.get_weekly_budget_status(weekly_cap_usd=settings.weekly_budget_usd)
 
+    # Read cached conditional headers on main thread (SQLite connection is main-thread owned)
+    cached_headers: dict[str, tuple[str, str, str]] = {}
+    if fetcher is None:
+        for _, feed_url in feeds:
+            key_hash = hashlib.sha256(feed_url.encode("utf-8")).hexdigest()[:12]
+            cached_headers[feed_url] = (
+                key_hash,
+                store.get_meta(f"atom_etag_{key_hash}"),
+                store.get_meta(f"atom_lm_{key_hash}"),
+            )
+
+    # Group by hostname so distinct stores run in parallel while same-host feeds stay polite
+    by_host: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for store_name, feed_url in feeds:
+        host = (urlparse(feed_url).hostname or store_name).lower()
+        by_host[host].append((store_name, feed_url))
+
+    def _fetch_host_group(group: list[tuple[str, str]]) -> list[tuple[str, str, str | None, str, str, Exception | None]]:
+        out: list[tuple[str, str, str | None, str, str, Exception | None]] = []
+        for idx, (s_name, f_url) in enumerate(group):
+            if idx > 0 and feed_delay_seconds > 0:
+                time.sleep(feed_delay_seconds)
+            try:
+                if fetcher is not None:
+                    out.append((s_name, f_url, fetcher(f_url), "", "", None))
+                else:
+                    _, prev_etag, prev_lm = cached_headers[f_url]
+                    xml_text, new_etag, new_lm = fetch_atom_feed_conditional(
+                        f_url, etag=prev_etag, last_modified=prev_lm
+                    )
+                    out.append((s_name, f_url, xml_text, new_etag, new_lm, None))
+            except (HTTPError, URLError, OSError) as exc:
+                out.append((s_name, f_url, None, "", "", exc))
+        return out
+
+    fetched_results: list[tuple[str, str, str | None, str, str, Exception | None]] = []
+    if len(by_host) <= 1 or fetcher is not None:
+        for group in by_host.values():
+            fetched_results.extend(_fetch_host_group(group))
+    else:
+        with ThreadPoolExecutor(max_workers=min(6, len(by_host))) as pool:
+            for group_res in pool.map(_fetch_host_group, by_host.values()):
+                fetched_results.extend(group_res)
+
     feeds_checked = 0
+    not_modified = 0
     items_parsed = 0
     matched = 0
     alerted = 0
@@ -182,16 +272,30 @@ def poll_specialist_atom_feeds(
     errors = 0
     seen_ids: set[str] = set()
 
-    for idx, (store_name, feed_url) in enumerate(feeds):
-        if idx > 0 and feed_delay_seconds > 0:
-            time.sleep(feed_delay_seconds)
-        try:
-            xml_text = fetcher(feed_url)
-            entries = parse_shopify_atom_xml(xml_text, store_name=store_name)
-            feeds_checked += 1
-        except (HTTPError, URLError, ET.ParseError, OSError) as exc:
+    for store_name, feed_url, xml_text, new_etag, new_lm, exc in fetched_results:
+        if exc is not None:
             errors += 1
             print(f"Warning: Specialist Atom feed failed ({feed_url}): {exc}", file=sys.stderr)
+            continue
+
+        if fetcher is None and feed_url in cached_headers:
+            key_hash, prev_etag, prev_lm = cached_headers[feed_url]
+            if new_etag and new_etag != prev_etag:
+                store.set_meta(f"atom_etag_{key_hash}", new_etag)
+            if new_lm and new_lm != prev_lm:
+                store.set_meta(f"atom_lm_{key_hash}", new_lm)
+
+        if xml_text is None:
+            feeds_checked += 1
+            not_modified += 1
+            continue
+
+        try:
+            entries = parse_shopify_atom_xml(xml_text, store_name=store_name)
+            feeds_checked += 1
+        except ET.ParseError as parse_exc:
+            errors += 1
+            print(f"Warning: Specialist Atom XML parse failed ({feed_url}): {parse_exc}", file=sys.stderr)
             continue
 
         for entry in entries:
@@ -231,6 +335,7 @@ def poll_specialist_atom_feeds(
 
     return {
         "feeds_checked": feeds_checked,
+        "not_modified": not_modified,
         "items_parsed": items_parsed,
         "matched": matched,
         "alerted": alerted,

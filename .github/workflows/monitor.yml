@@ -69,23 +69,8 @@ jobs:
             git push
           fi
 
-      - name: Sync canonical catalog and reference market prices
-        run: python -m pokemon_msrp_monitor sync-prices
-
-      - name: Poll Slickdeals newest-deals RSS feeds (live drops, pre-orders & lotteries)
-        run: python -m pokemon_msrp_monitor poll-rss
-
-      - name: Poll verified TCG specialist Shopify Atom feeds (Smoke & Mirrors, Zulu's, Josh's, Safari Zone)
-        run: python -m pokemon_msrp_monitor poll-specialists
-
-      - name: Poll Best Buy official Products API (skips cleanly if BESTBUY_API_KEY unset)
-        run: python -m pokemon_msrp_monitor poll-bestbuy
-
-      - name: Poll Gmail IMAP (read-only, SINCE last 2 days) for retailer & alert service emails
-        run: python -m pokemon_msrp_monitor poll-imap
-
-      - name: Print weekly budget status
-        run: python -m pokemon_msrp_monitor budget-status
+      - name: Run full single-process monitor cycle (sync, RSS, specialists, Best Buy, IMAP & budget)
+        run: python -m pokemon_msrp_monitor run-cycle
 
       - name: Post rules & commands card to Discord (manual dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.post_rules == true }}
